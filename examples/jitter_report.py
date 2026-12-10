@@ -1,7 +1,7 @@
-"""Stream HTS frames and print rolling network jitter/drop metrics.
+"""Stream HTS frames and print rolling network jitter/drop metrics. 时间抖动报告
 
-This script uses inter-frame timing deltas, not absolute source-vs-recv clock
-difference, because source and receiver monotonic clocks are independent.
+This script uses inter-frame timing deltas, not absolute source-vs-recv clock difference, because source and receiver monotonic clocks are independent.
+即：因为 source_ts_ns 是 Quest 端的时钟、recv_ts_ns 是 Python 端的时钟，两者没有共同起点，直接相减没有意义；但各自的间隔可靠的，两者间隔之差才是真正的"抖动"。
 
 Example:
     uv run python examples/jitter_report.py --transport tcp_server --host 0.0.0.0 --port 8000
@@ -24,8 +24,12 @@ from hand_tracking_sdk import (
 )
 
 
+# 参数解析
 def _parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Rolling HTS jitter/drop report by hand side.")
+    parser = argparse.ArgumentParser(
+        description="Rolling HTS jitter/drop report by hand side."
+    )
+
     parser.add_argument(
         "--transport",
         choices=[mode.value for mode in TransportMode],
@@ -33,14 +37,30 @@ def _parse_args() -> argparse.Namespace:
         help="Transport mode for inbound stream.",
     )
     parser.add_argument("--host", default="0.0.0.0", help="Host bind/connect address.")
-    parser.add_argument("--port", type=int, default=8000, help="Host bind/connect port.")
-    parser.add_argument("--timeout", type=float, default=1.0, help="I/O timeout in seconds.")
+    parser.add_argument(
+        "--port", type=int, default=8000, help="Host bind/connect port."
+    )
+
+    # ps 单次网络接收的超时时间（秒）
+    # 作用：底层 socket 读取数据时，超过这个时间没数据就触发一次超时（用于控制 `iter_events()` 内部循环的响应性，不是"1 秒没数据就退出"）
+    parser.add_argument(
+        "--timeout", type=float, default=1.0, help="I/O timeout in seconds."
+    )
+
+    # ps 统计用的滚动窗口大小（每只手独立计数）
+    # 作用机制：决定保留多少个历史帧的间隔数据来计算指标
+    # 影响：
+    # - 窗口越大 —> 统计样本越多 —> `median`/百分位越稳定（抗偶发抖动）；
+    # - 窗口越小 —> 越灵敏（能更快反映近期变化），但更易被单次异常影响；
     parser.add_argument(
         "--window",
         type=int,
         default=200,
         help="Rolling window size in frames per hand side.",
     )
+
+    # ps 每累计多少新帧打印一行报告（每只手独立计数）
+    # 影响：控制报告输出频率。默认每只手每 50 帧打印一次
     parser.add_argument(
         "--report-every",
         type=int,
@@ -65,7 +85,7 @@ class _SideMetrics:
 def _append_window(window: deque[int], value: int, maxlen: int) -> None:
     window.append(value)
     if len(window) > maxlen:
-        window.popleft()
+        window.popleft()  # 超过窗口就丢掉最旧的
 
 
 def _percentile(sorted_values: list[int], fraction: float) -> int:
@@ -77,6 +97,8 @@ def _percentile(sorted_values: list[int], fraction: float) -> int:
 
 def _main() -> int:
     args = _parse_args()
+
+    # 创建客户端对象，配置传输模式、主机、端口、超时和输出模式
     client = HTSClient(
         HTSClientConfig(
             transport_mode=TransportMode(args.transport),
@@ -100,15 +122,25 @@ def _main() -> int:
             and state.prev_source_ts_ns is not None
             and state.prev_recv_ts_ns is not None
         ):
+            # * 发送端两帧间隔
             source_dt_ns = frame.source_ts_ns - state.prev_source_ts_ns
+            # * 接收端两帧间隔
             recv_dt_ns = frame.recv_ts_ns - state.prev_recv_ts_ns
+            # * 抖动 = 两者之差
+            # jitter_ns > 0，表示这一帧比预期来得晚（延迟变大）
+            # jitter_ns < 0，表示这一帧比预期来得早（延迟变小）
+            # jitter_ns = 0，表示没有延迟，完美稳定
             jitter_ns = recv_dt_ns - source_dt_ns
 
             _append_window(state.source_dt_ns_window, source_dt_ns, args.window)
             _append_window(state.recv_dt_ns_window, recv_dt_ns, args.window)
             _append_window(state.jitter_ns_window, jitter_ns, args.window)
 
-        if frame.source_frame_seq is not None and state.prev_source_frame_seq is not None:
+        if (
+            frame.source_frame_seq is not None
+            and state.prev_source_frame_seq is not None
+        ):
+            # * 丢帧数 = 当前帧序号 - 上一帧序号 - 1，如序号 1 —> 5 则 gap = 3，表示中间丢了 3 帧
             gap = max(0, frame.source_frame_seq - state.prev_source_frame_seq - 1)
             _append_window(state.dropped_frames_window, gap, args.window)
 
@@ -130,11 +162,13 @@ def _main() -> int:
 
         jitter_sorted = sorted(state.jitter_ns_window)
         drops_sum = sum(state.dropped_frames_window)
+        # 发送端频率
         source_rate_hz = (
             1e9 / median(state.source_dt_ns_window)
             if state.source_dt_ns_window and median(state.source_dt_ns_window) > 0
             else 0.0
         )
+        # 接收端频率
         recv_rate_hz = (
             1e9 / median(state.recv_dt_ns_window)
             if state.recv_dt_ns_window and median(state.recv_dt_ns_window) > 0
@@ -157,4 +191,3 @@ def _main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(_main())
-

@@ -31,21 +31,28 @@ async def _run_telemetry_sink(
     the telemetry data is not needed, so we just drain and discard it.
     """
 
-    async def _handle(reader: asyncio.StreamReader, _writer: asyncio.StreamWriter) -> None:
+    async def _handle(
+        reader: asyncio.StreamReader, _writer: asyncio.StreamWriter
+    ) -> None:
         if verbose:
             print(f"[telemetry-sink] client connected on {host}:{port}")
+            # [telemetry-sink] listening on 0.0.0.0:8000
         try:
             while not reader.at_eof():
                 await reader.readline()
         except (ConnectionError, asyncio.CancelledError):
             pass
 
+    # * 真正创建 TCP 服务器
+    # 注意 _handle 没有括号，表示传入函数作为回调，不是此刻调用它；以后每次有客户端接入，服务器会给 _handle 提供对应的 reader 和 writer
     server = await asyncio.start_server(_handle, host, port)
     if verbose:
         print(f"[telemetry-sink] listening on {host}:{port}")
+        # [video-service] signaling server listening host=0.0.0.0 port=8765
     return server
 
 
+# NOTE 在 PC 上启动 TCP Server，等待 Quest 主动连接
 def start_mocap_pump(
     host: str,
     port: int,
@@ -79,6 +86,7 @@ def start_mocap_pump(
     return latest
 
 
+# 重力补偿
 def compensate_gravity(
     model: Any,
     data: Any,
@@ -115,12 +123,17 @@ async def run_video_service(
     ``False`` when the caller handles mocap ingestion separately (e.g.
     the MuJoCo example uses ``HTSClient`` in a daemon thread).
     """
+    # step1 准备 TCP 服务变量
+    # 变量用于保存 TCP 服务对象，最初还没创建，所以为 None；sink 在这里可以理解成“接收后丢弃数据的接收端”
     sink_server: asyncio.AbstractServer | None = None
+    # 启用时调用辅助函数启动 TCP 监听
+    # 这里的 await 等到服务器开始监听后就会返回服务器对象，不会等到 Quest 断开连接才返回。
     if enable_mocap_tcp:
         sink_server = await _run_telemetry_sink(
             mocap_tcp_host, mocap_tcp_port, verbose=config.verbose
         )
 
+    # step2 创建并启动 VideoService
     service = VideoService(config)
     await service.start()
     print(
@@ -130,10 +143,18 @@ async def run_video_service(
         f" source={config.source}"
         f" preset={config.preset}"
     )
+    # video service started host=0.0.0.0 port=8765 source=test preset=720
+
+    # 本项目使用 WebSocket 传递信令，地址形如：ws://192.168.1.100:8765
+    # ws:// 表示使用 WebSocket 协议
+    # 192.168.1.100 表示运行 Python 服务的电脑 IP，这里只是示例
+    # 8765 表示电脑监听视频信令的端口
     print(f"signaling endpoint (TCP/WebSocket): ws://<HOST_IP>:{config.signaling_port}")
+    # signaling endpoint (TCP/WebSocket): ws://<HOST_IP>:876
 
     try:
         while True:
+            # 每次暂停当前协程半秒，让事件循环处理网络连接、消息和媒体任务
             await asyncio.sleep(0.5)
     except KeyboardInterrupt:
         print("stopping video service")
@@ -157,6 +178,9 @@ def build_perf_hook(interval: int = 60) -> Any:
         count += 1
         if count >= interval:
             avg = {k: v / count for k, v in accum.items()}
+
+            # 打印各环节的耗时，可以分析闭环里哪个环节是瓶颈（通常是 render 或 physics）
+            # pre_step：预步进，physics：物理仿真，render：渲染，total：总耗时
             print(
                 f"[perf] avg over {count} frames: "
                 f"pre_step={avg.get('pre_step_ms', 0):.1f}ms "
@@ -177,34 +201,47 @@ def build_perf_hook(interval: int = 60) -> Any:
 # ---------------------------------------------------------------------------
 
 
+# * 定义参数规则，并没有进行参数解析
 def build_base_parser(
-    description: str,
+    description: str,  # --help 中显示的程序说明
     *,
-    mujoco: bool = False,
-    default_mj_model: str | None = None,
-    default_mj_camera: str | None = None,
-    default_preset: str = "720p",
-    default_mocap_port: int = 8000,
+    mujoco: bool = False,  # 是否添加 MuJoCo 专用命令行选项
+    default_mj_model: str | None = None,  # MuJoCo 模型路径默认值
+    default_mj_camera: str | None = None,  # MuJoCo 摄像机默认值
+    default_preset: str = "720p",  # 默认视频分辨率预设
+    default_mocap_port: int = 8000,  # 默认 Quest3 动作追踪数据端口
 ) -> argparse.ArgumentParser:
-    """Create an argument parser with standard video host arguments.
-
-    When *mujoco* is ``True``, adds ``--mj-model``, ``--mj-camera``, and
-    ``--perf`` arguments.
     """
+    Create an argument parser with standard video host arguments.
+
+    When *mujoco* is ``True``, adds ``--mj-model``, ``--mj-camera``, and ``--perf`` arguments.
+
+    """
+    # 创建一个命令行解析器对象，保存到 parser
     parser = argparse.ArgumentParser(description=description)
-    parser.add_argument("--tcp-host", default="0.0.0.0", help="WebSocket signaling bind host.")
-    parser.add_argument("--tcp-port", type=int, default=8765, help="WebSocket signaling bind port.")
+
+    # ps1 电脑的视频信令监听地址，0.0.0.0 表示电脑的视频信令服务监听所有 IPv4 网络接口
+    parser.add_argument(
+        "--tcp-host", default="0.0.0.0", help="WebSocket signaling bind host."
+    )
+    # ps2 电脑的视频信令监听端口，表示 电脑在端口 8765 等待 Quest3 的视频信令连接
+    parser.add_argument(
+        "--tcp-port", type=int, default=8765, help="WebSocket signaling bind port."
+    )
+    # ps1 电脑端用于接收 Quest 跟踪数据的监听地址，表示电脑的跟踪数据接收服务监听所有 IPv4 网络接口
     parser.add_argument(
         "--mocap-tcp-host",
         default="0.0.0.0",
         help="Telemetry TCP host for Quest mocap stream.",
     )
+    # ps2 电脑端用于接收 Quest 跟踪数据的监听端口，表示电脑在端口 5555 等待 Quest 发来手部、头部数据
     parser.add_argument(
         "--mocap-tcp-port",
         type=int,
         default=default_mocap_port,
         help="Telemetry TCP port for Quest mocap stream.",
     )
+    # 本测试通常不加这个开关。源码注释说明，VR 应用需要一个可连接的跟踪数据 TCP 端点才能进入推流阶段
     parser.add_argument(
         "--disable-mocap-tcp",
         action="store_true",
@@ -217,14 +254,24 @@ def build_base_parser(
         help="Video resolution preset.",
     )
     parser.add_argument("--verbose", action="store_true", help="Enable verbose logs.")
+
+    # 如果开启了 mujoco
     if mujoco:
+        # 模型 XML 路径
         parser.add_argument(
             "--mj-model", default=default_mj_model, help="Path to MuJoCo XML model."
         )
+        # 模型中的摄像机名称或数字 ID 字符串
         parser.add_argument(
-            "--mj-camera", default=default_mj_camera, help="MuJoCo camera name or id string."
+            "--mj-camera",
+            default=default_mj_camera,
+            help="MuJoCo camera name or id string.",
         )
-        parser.add_argument("--perf", action="store_true", help="Log per-frame timing breakdown.")
+        # 是否输出各处理环节耗时
+        parser.add_argument(
+            "--perf", action="store_true", help="Log per-frame timing breakdown."
+        )
+
     return parser
 
 
@@ -235,6 +282,7 @@ def build_base_parser(
 PreStepBuilder = Callable[[dict[str, HandFrame | HeadFrame], argparse.Namespace], Any]
 
 
+# * 接入追踪数据，并启动 MuJoCo 视频服务
 async def run_mujoco_host(
     args: argparse.Namespace,
     pre_step_builder: PreStepBuilder | None = None,
@@ -262,4 +310,5 @@ async def run_mujoco_host(
         mj_perf_hook=perf_hook,
         verbose=args.verbose,
     )
+
     return await run_video_service(config, enable_mocap_tcp=False)

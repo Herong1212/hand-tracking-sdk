@@ -1,40 +1,58 @@
 <mujoco model="shadow_hand_bimanual">
-  <include file="right_hand_teleop.xml"/>
-  <include file="left_hand_teleop.xml"/>
+    <include file="right_hand_teleop.xml"/>
+    <include file="left_hand_teleop.xml"/>
 
-  <option gravity="0 0 0"/>
+    <!-- 把重力设为零向量，即关闭重力。因为这是一个遥操作演示场景，手是悬空被“遥控”的，不需要重力往下掉 -->
+    <option gravity="0 0 0"/>
 
-  <statistic extent="0.3" center="0 0 0.3"/>
+    <!-- 设定相机自动对焦的“统计区域”：center 是区域中心（x=0, y=0, z=0.3），extent 是区域半径 0.3 米。这会影响默认视角的取景范围 -->
+    <statistic extent="0.3" center="0 0 0.3"/>
 
-  <visual>
-    <rgba haze="0.15 0.25 0.35 1"/>
-    <quality shadowsize="4096"/>
-    <global azimuth="220" elevation="-30" offwidth="1920" offheight="1080"/>
-  </visual>
+    <visual>
+        <!-- `haze`：雾的颜色（带一点蓝灰色的雾） -->
+        <rgba haze="0.15 0.25 0.35 1"/>
+        <!-- `shadowsize`：阴影贴图分辨率 4096，阴影更清晰 -->
+        <quality shadowsize="4096"/>
+        <!-- `global`：全局相机方位角 220°、俯仰角 -30°（从上往下看），离屏渲染分辨率 1920×1080 -->
+        <global azimuth="220" elevation="-30" offwidth="1920" offheight="1080"/>
+    </visual>
 
-  <asset>
-    <texture type="skybox" builtin="gradient" rgb1="0.3 0.5 0.7" rgb2="0 0 0" width="512" height="3072"/>
-    <texture type="2d" name="groundplane" builtin="checker" mark="edge" rgb1="0.2 0.3 0.4" rgb2="0.1 0.2 0.3"
-      markrgb="0.8 0.8 0.8" width="300" height="300"/>
-    <material name="groundplane" texture="groundplane" texuniform="true" texrepeat="5 5" reflectance="0.2"/>
-  </asset>
+    <asset>
+        <!-- 第一个纹理是天空盒，用内置的渐变类型，从蓝色 `0.3 0.5 0.7` 渐变到黑色 `0 0 0`，宽 512、高 3072 -->
+        <texture type="skybox" builtin="gradient" rgb1="0.3 0.5 0.7" rgb2="0 0 0" width="512" height="3072"/>
+        <!-- 地面纹理：2D 棋盘格（checker），名字 `groundplane`，`mark="edge"` 表示棋盘格边界有标记线。两种颜色为深蓝灰 `0.2 0.3 0.4` 和更深的 `0.1 0.2 0.3`，标记线颜色 `0.8 0.8 0.8`（浅灰） -->
+        <texture type="2d" name="groundplane" builtin="checker" mark="edge" rgb1="0.2 0.3 0.4" rgb2="0.1 0.2 0.3" markrgb="0.8 0.8 0.8" width="300" height="300"/>
 
-  <worldbody>
-    <light pos="0 0 1"/>
-    <light pos="0 0 1.5" dir="0 0 -1" directional="true"/>
-    <geom name="floor" pos="0 0 -0.1" size="0 0 0.05" type="plane" material="groundplane"/>
-    <camera name="overview" pos="0 -0.7 0.8" xyaxes="1 0 0 0 0.574 0.819" fovy="60"/>
-  </worldbody>
+        <!-- 定义一个叫 `groundplane` 的材质，使用上面的棋盘格纹理。 -->
+        <!-- `texrepeat="5 5"` 让纹理在 5×5 个格子重复铺开，`reflectance="0.2"` 给一点反射率 -->
+        <material name="groundplane" texture="groundplane" texuniform="true" texrepeat="5 5" reflectance="0.2"/>
+    </asset>
 
-  <!-- Both hands palm-down, fingers forward. Ball joint quat 0 0.7071 0.7071 0 -->
-  <!-- Right hand: x=+0.15, Left hand: x=-0.15, both at z=0.15 -->
-  <!-- Each hand: 3 slide qpos + 4 ball qpos + 22 finger qpos = 29 -->
-  <!-- Each hand: 3 slide ctrl + 18 finger ctrl = 21 -->
-  <keyframe>
-    <key name="home"
-      qpos="0.15 0 0.15  0 0.7071 0.7071 0  0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
-            -0.15 0 0.15  0 0.7071 0.7071 0  0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
-      ctrl="0.15 0 0.15  0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+    <worldbody>
+        <!-- 定义一个位于 (0,0,1) 的点光源 -->
+        <light pos="0 0 1"/>
+        <!-- 定义一个平行光（方向光），位置 (0,0,1.5)，方向沿 -z 向下照射 -->
+        <light pos="0 0 1.5" dir="0 0 -1" directional="true"/>
+        <!-- 地面几何体：一个平面（type="plane"），位置 (0,0,-0.1)（比原点略低），size="0 0 0.05" 中 0.05 是平面“厚度”方向的一半尺寸，使用上面定义的 groundplane 材质 -->
+        <geom name="floor" pos="0 0 -0.1" size="0 0 0.05" type="plane" material="groundplane"/>
+        <!-- 定义一个名为 overview 的相机：位置 (0,-0.7,0.8)（在手的斜前上方），xyaxes 定义相机朝向，fovy="60" 垂直视场角 60° -->
+        <camera name="overview" pos="0 -0.7 0.8" xyaxes="1 0 0 0 0.574 0.819" fovy="60"/>
+    </worldbody>
+
+    <!-- Both hands palm-down, fingers forward. Ball joint quat 0 0.7071 0.7071 0 -->
+    <!-- 双手掌心向下、手指朝前；手腕的球关节四元数为 0 0.7071 0.7071 0（即 180° 翻转使掌心朝下） -->
+    <!-- Right hand: x=+0.15, Left hand: x=-0.15, both at z=0.15 -->
+    <!-- 右手 x=+0.15，左手 x=-0.15，z 都是 0.15 -->
+    <!-- Each hand: 3 slide qpos + 4 ball qpos + 22 finger qpos = 29 -->
+    <!-- 每只手 qpos 维度 = 3（滑动平移）+ 4（球关节四元数）+ 22（手指关节）= 29 -->
+    <!-- Each hand: 3 slide ctrl + 18 finger ctrl = 21 -->
+    <!-- 每只手 ctrl 维度 = 3（平移执行器）+ 18（手指执行器）= 21（注意球关节没有执行器，旋转只写 qpos） -->
+    <!-- ps 定义一个关键帧，用于在初始化/重置时把模型摆到指定姿态 -->
+    <keyframe>
+        <!-- 名为 home 的关键帧。qpos 是关节位置，ctrl 是执行器控制量。数据按 “右手 + 左手” 拼接 -->
+        <!-- 右手 qpos（29 个值）：0.15 0 0.15 表示滑动关节 x=0.15, y=0, z=0.15（右手位置），0 0.7071 0.7071 0 表示球关节四元数 (w,x,y,z)，掌心向下；22 个 0 表示手指全部伸直-->
+        <key name="home" qpos="0.15 0 0.15  0 0.7071 0.7071 0  0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+            -0.15 0 0.15  0 0.7071 0.7071 0  0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0" ctrl="0.15 0 0.15  0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
             -0.15 0 0.15  0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"/>
-  </keyframe>
+    </keyframe>
 </mujoco>

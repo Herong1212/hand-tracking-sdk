@@ -1,4 +1,9 @@
-"""Video source adapters for host-side WebRTC transmission."""
+"""
+Video source adapters for host-side WebRTC transmission.
+
+视频反向链路 (WebRTC) 其实有三种视频源 (source), 分别是 "test"、"webcam" 和 "Mujoco"。
+
+"""
 
 from __future__ import annotations
 
@@ -40,8 +45,17 @@ class VideoSourceAdapter(ABC):
         """Return source format."""
 
 
+# * 源1：彩条测试图
 class TestPatternSourceAdapter(VideoSourceAdapter):
-    """Synthetic color-bar test source."""
+    """
+    Synthetic color-bar test source.
+
+    头显中生成的画面包含：
+    - 六块竖向色条：从左到右依次为红、绿、蓝、黄、品红、青。
+    - 一条移动的白色竖线：每生成一帧向右移动 7 个像素，到右边后回到左边循环，方便观察画面是否持续更新、有无卡顿。
+    - 左上角的小矩形：在黑色和暗灰色之间闪烁，也是用于观察画面更新的。
+    这是电脑生成的测试图案，因此不会随着动手或转头而改变内容。
+    """
 
     def __init__(self, *, width: int = 1280, height: int = 720, fps: int = 30) -> None:
         self._format = VideoFormat(width=width, height=height, fps=fps)
@@ -84,6 +98,7 @@ class TestPatternSourceAdapter(VideoSourceAdapter):
         return av.VideoFrame.from_ndarray(image, format="rgb24")
 
 
+# * 源2：USB 摄像头画面
 class WebcamSourceAdapter(VideoSourceAdapter):
     """Webcam-backed source adapter."""
 
@@ -132,6 +147,7 @@ class WebcamSourceAdapter(VideoSourceAdapter):
         return av.VideoFrame.from_ndarray(frame_rgb, format="rgb24")
 
 
+# * 源3：MuJoCo 仿真画面
 class MujocoSourceAdapter(VideoSourceAdapter):
     """MuJoCo offscreen renderer source adapter."""
 
@@ -179,7 +195,9 @@ class MujocoSourceAdapter(VideoSourceAdapter):
         # Cap catch-up physics steps at 2x target to prevent spiral-of-death
         # after render hiccups or on the very first frame.
         frame_interval_s = 1.0 / max(1, self._format.fps)
-        self._max_physics_steps = max(1, round(2.0 * frame_interval_s / self._model.opt.timestep))
+        self._max_physics_steps = max(
+            1, round(2.0 * frame_interval_s / self._model.opt.timestep)
+        )
         self._last_render_ts = monotonic()
 
     async def start(self) -> None:
@@ -246,14 +264,16 @@ class MujocoSourceAdapter(VideoSourceAdapter):
             t3 = monotonic_ns()
             ns_to_ms = 1e-6
             assert self._perf_hook is not None
-            self._perf_hook({
-                "pre_step_ms": (t1 - t0) * ns_to_ms,
-                "physics_ms": (t2 - t1) * ns_to_ms,
-                "render_ms": (t3 - t2) * ns_to_ms,
-                "total_ms": (t3 - t0) * ns_to_ms,
-                "n_physics_steps": n_steps,
-                "frame_interval_ms": dt * 1000.0,
-            })
+            self._perf_hook(
+                {
+                    "pre_step_ms": (t1 - t0) * ns_to_ms,
+                    "physics_ms": (t2 - t1) * ns_to_ms,
+                    "render_ms": (t3 - t2) * ns_to_ms,
+                    "total_ms": (t3 - t0) * ns_to_ms,
+                    "n_physics_steps": n_steps,
+                    "frame_interval_ms": dt * 1000.0,
+                }
+            )
 
         return pixels
 

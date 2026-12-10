@@ -172,7 +172,9 @@ class UDPLineReceiver:
             try:
                 payload, _ = self._socket.recvfrom(self._config.max_datagram_size)
             except TimeoutError as exc:
-                raise TransportTimeoutError("Timed out waiting for UDP packet.") from exc
+                raise TransportTimeoutError(
+                    "Timed out waiting for UDP packet."
+                ) from exc
 
             text = payload.decode(self._config.encoding, errors="strict")
             lines = [line.strip() for line in text.splitlines() if line.strip()]
@@ -318,7 +320,9 @@ class TCPServerLineReceiver:
                 break
             raw = bytes(buffer[:newline_index])
             del buffer[: newline_index + 1]
-            self._pending_lines.append(raw.decode(self._config.encoding, errors="strict").strip())
+            self._pending_lines.append(
+                raw.decode(self._config.encoding, errors="strict").strip()
+            )
 
         return False
 
@@ -358,7 +362,9 @@ class TCPServerLineReceiver:
             )
             if not ready_sockets:
                 if wait_for_connection:
-                    raise TransportTimeoutError("Timed out waiting for TCP client connection.")
+                    raise TransportTimeoutError(
+                        "Timed out waiting for TCP client connection."
+                    )
                 raise TransportTimeoutError("Timed out waiting for TCP data.")
 
             disconnected = False
@@ -367,7 +373,9 @@ class TCPServerLineReceiver:
 
             for client_socket in list(self._client_sockets):
                 if client_socket in ready_sockets:
-                    disconnected = self._drain_ready_client(client_socket) or disconnected
+                    disconnected = (
+                        self._drain_ready_client(client_socket) or disconnected
+                    )
 
             if self._pending_lines:
                 return self._pending_lines.popleft()

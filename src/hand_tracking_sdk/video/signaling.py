@@ -48,8 +48,12 @@ class VideoSignalingServer:
 
     async def start(self) -> None:
         """Start WebSocket server."""
+        # 按需导入 websockets 库。缺少依赖时，辅助方法会抛出提示安
         websockets = self._import_websockets()
-        self._server = await websockets.serve(self._handle_client, self._host, self._port)
+        # 真正启动 WebSocket 服务器，并登记客户端处理回调 _handle_clien
+        self._server = await websockets.serve(
+            self._handle_client, self._host, self._port
+        )
 
     async def stop(self) -> None:
         """Stop server and close all active clients."""
@@ -67,7 +71,9 @@ class VideoSignalingServer:
         self._connections.clear()
         self._session_map.clear()
 
-    async def send(self, connection: SignalingConnection, message: SignalingMessage) -> None:
+    async def send(
+        self, connection: SignalingConnection, message: SignalingMessage
+    ) -> None:
         """Send one signaling envelope to a connection."""
         await connection.websocket.send(message.to_json())
 

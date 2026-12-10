@@ -36,6 +36,7 @@ class VisualizationFrame(StrEnum):
     FLU = "flu"
 
 
+# 可视化器配置类
 @dataclass(frozen=True, slots=True)
 class RerunVisualizerConfig:
     """Configuration for :class:`RerunVisualizer`.
@@ -100,6 +101,7 @@ class _JitterSideState:
     jitter_ns_window: deque[int] = field(default_factory=deque)
 
 
+# Rerun 可视化器类
 class RerunVisualizer:
     """Visualizer that logs hand telemetry to `rerun`.
 
@@ -169,14 +171,30 @@ class RerunVisualizer:
 
         if isinstance(packet, HeadPosePacket):
             hx, hy, hz = packet.data.x, packet.data.y, packet.data.z
-            hqx, hqy, hqz, hqw = packet.data.qx, packet.data.qy, packet.data.qz, packet.data.qw
+            hqx, hqy, hqz, hqw = (
+                packet.data.qx,
+                packet.data.qy,
+                packet.data.qz,
+                packet.data.qw,
+            )
             if self._config.convert_to_right_handed:
                 hx, hy, hz = unity_left_to_right_position(x=hx, y=hy, z=hz)
-                as_wrist = WristPose(x=packet.data.x, y=packet.data.y, z=packet.data.z,
-                                     qx=packet.data.qx, qy=packet.data.qy,
-                                     qz=packet.data.qz, qw=packet.data.qw)
+                as_wrist = WristPose(
+                    x=packet.data.x,
+                    y=packet.data.y,
+                    z=packet.data.z,
+                    qx=packet.data.qx,
+                    qy=packet.data.qy,
+                    qz=packet.data.qz,
+                    qw=packet.data.qw,
+                )
                 converted = convert_wrist_pose_unity_left_to_right(as_wrist)
-                hqx, hqy, hqz, hqw = converted.qx, converted.qy, converted.qz, converted.qw
+                hqx, hqy, hqz, hqw = (
+                    converted.qx,
+                    converted.qy,
+                    converted.qz,
+                    converted.qw,
+                )
             self._log_points(
                 "head/pose",
                 [(hx, hy, hz)],
@@ -211,7 +229,11 @@ class RerunVisualizer:
         if self._config.show_coordinate_frames:
             self._log_pose_axes(
                 f"{base}/frame_axes",
-                position=(visual_frame.wrist.x, visual_frame.wrist.y, visual_frame.wrist.z),
+                position=(
+                    visual_frame.wrist.x,
+                    visual_frame.wrist.y,
+                    visual_frame.wrist.z,
+                ),
                 quaternion=(
                     visual_frame.wrist.qx,
                     visual_frame.wrist.qy,
@@ -221,7 +243,9 @@ class RerunVisualizer:
             )
         points = visual_frame.landmarks.points
         if self._config.landmarks_are_wrist_relative:
-            points = self._transform_landmarks_by_wrist(points=points, wrist=visual_frame.wrist)
+            points = self._transform_landmarks_by_wrist(
+                points=points, wrist=visual_frame.wrist
+            )
         self._log_points(
             f"{base}/landmarks",
             points,
@@ -242,14 +266,30 @@ class RerunVisualizer:
             return
         if isinstance(event, HeadFrame):
             hx, hy, hz = event.head.x, event.head.y, event.head.z
-            hqx, hqy, hqz, hqw = event.head.qx, event.head.qy, event.head.qz, event.head.qw
+            hqx, hqy, hqz, hqw = (
+                event.head.qx,
+                event.head.qy,
+                event.head.qz,
+                event.head.qw,
+            )
             if self._config.convert_to_right_handed:
                 hx, hy, hz = unity_left_to_right_position(x=hx, y=hy, z=hz)
-                as_wrist = WristPose(x=event.head.x, y=event.head.y, z=event.head.z,
-                                     qx=event.head.qx, qy=event.head.qy,
-                                     qz=event.head.qz, qw=event.head.qw)
+                as_wrist = WristPose(
+                    x=event.head.x,
+                    y=event.head.y,
+                    z=event.head.z,
+                    qx=event.head.qx,
+                    qy=event.head.qy,
+                    qz=event.head.qz,
+                    qw=event.head.qw,
+                )
                 converted = convert_wrist_pose_unity_left_to_right(as_wrist)
-                hqx, hqy, hqz, hqw = converted.qx, converted.qy, converted.qz, converted.qw
+                hqx, hqy, hqz, hqw = (
+                    converted.qx,
+                    converted.qy,
+                    converted.qz,
+                    converted.qw,
+                )
             self._log_points(
                 f"frames/{event.frame_id}/head",
                 [(hx, hy, hz)],
@@ -338,9 +378,11 @@ class RerunVisualizer:
             ),
         )
 
-    def _coordinate_axes_for_visualization(
-        self, *, axis_len: float
-    ) -> tuple[tuple[float, float, float], tuple[float, float, float], tuple[float, float, float]]:
+    def _coordinate_axes_for_visualization(self, *, axis_len: float) -> tuple[
+        tuple[float, float, float],
+        tuple[float, float, float],
+        tuple[float, float, float],
+    ]:
         """Return local axis vectors so displayed axes match configured view basis.
 
         In FLU mode, colors remain RGB while semantic directions become:
@@ -349,7 +391,7 @@ class RerunVisualizer:
         if self._config.visualization_frame == VisualizationFrame.FLU:
             # Source (Unity-right) vectors that map to FLU +X/+Y/+Z after _map_point_frame.
             return (
-                (0.0, 0.0, axis_len),   # FLU +X (forward)
+                (0.0, 0.0, axis_len),  # FLU +X (forward)
                 (-axis_len, 0.0, 0.0),  # FLU +Y (left)
                 (0.0, -axis_len, 0.0),  # FLU +Z (up)
             )
@@ -362,7 +404,9 @@ class RerunVisualizer:
     def _log_points(
         self,
         path: str,
-        points: list[tuple[float, float, float]] | tuple[tuple[float, float, float], ...],
+        points: (
+            list[tuple[float, float, float]] | tuple[tuple[float, float, float], ...]
+        ),
         *,
         radius: float,
         color: tuple[int, int, int],
@@ -435,7 +479,9 @@ class RerunVisualizer:
             eye_controls=eye_controls,
         )
 
-        if not self._config.show_jitter_panel or not hasattr(blueprint_module, "TimeSeriesView"):
+        if not self._config.show_jitter_panel or not hasattr(
+            blueprint_module, "TimeSeriesView"
+        ):
             self._rr.send_blueprint(blueprint_module.Blueprint(spatial_view))
             return
 
@@ -465,7 +511,9 @@ class RerunVisualizer:
             return self._config.left_landmark_color
         return self._config.right_landmark_color
 
-    def _map_point_frame(self, *, x: float, y: float, z: float) -> tuple[float, float, float]:
+    def _map_point_frame(
+        self, *, x: float, y: float, z: float
+    ) -> tuple[float, float, float]:
         """Map a point from SDK coordinates to the visualization frame.
 
         :param x:
@@ -534,7 +582,10 @@ class RerunVisualizer:
                 self._percentile_ms(state.jitter_ns_window, 0.95),
             )
 
-        if frame.source_frame_seq is not None and state.prev_source_frame_seq is not None:
+        if (
+            frame.source_frame_seq is not None
+            and state.prev_source_frame_seq is not None
+        ):
             dropped = max(0, frame.source_frame_seq - state.prev_source_frame_seq - 1)
             self._log_scalar(f"{base}/drop_gap_frames", float(dropped))
 

@@ -218,8 +218,7 @@ def _build_pre_step(
         left = latest.get("Left")
         right = latest.get("Right")
 
-        # Differential teleop: compute hand delta from reference pose,
-        # apply to initial EE pose, then solve IK.
+        # Differential teleop: compute hand delta from reference pose, apply to initial EE pose, then solve IK.
         if isinstance(left, HandFrame):
             target_pos, target_rot = state["left_tracker"].update(left.wrist)
             quat = np.empty(4)
@@ -230,6 +229,7 @@ def _build_pre_step(
                     translation=target_pos,
                 )
             )
+            # ps 将左夹爪的控制量写入夹爪执行器
             data.ctrl[state["left_grip_id"]] = grip_value(left, grip_config)
 
         if isinstance(right, HandFrame):
@@ -242,6 +242,7 @@ def _build_pre_step(
                     translation=target_pos,
                 )
             )
+            # ps 将右夹爪的控制量写入夹爪执行器
             data.ctrl[state["right_grip_id"]] = grip_value(right, grip_config)
 
         # Solve IK (2 iterations suffices for small per-frame deltas).
@@ -266,6 +267,8 @@ def _build_pre_step(
             ):
                 break
 
+        # * 在这里真正将 IK 结果写入 MuJoCo 的 执行器！！
+        # actuator_ids 对应左右臂各 6 个执行器，这些执行器定义在 joint_position_actuators.xml 中
         # Write joint angles and apply gravity compensation.
         data.ctrl[actuator_ids] = configuration.q[dof_ids]
         compensate_gravity(model, data, state["subtree_ids"])
@@ -286,4 +289,6 @@ def _build_pre_step_from_args(
 
 
 if __name__ == "__main__":
-    raise SystemExit(asyncio.run(run_mujoco_host(_parse_args(), _build_pre_step_from_args)))
+    raise SystemExit(
+        asyncio.run(run_mujoco_host(_parse_args(), _build_pre_step_from_args))
+    )

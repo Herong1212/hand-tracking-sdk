@@ -1,28 +1,37 @@
 <mujoco model="inspire_bimanual_scene">
-  <include file="inspire_right.xml"/>
-  <include file="inspire_left.xml"/>
+    <include file="inspire_right.xml"/>
+    <include file="inspire_left.xml"/>
 
-  <visual>
-    <global offwidth="1920" offheight="1080"/>
-    <quality shadowsize="4096"/>
-  </visual>
+    <!-- ps 视觉设置：离屏渲染分辨率 1920×1080，阴影贴图 4096 -->
+    <visual>
+        <global offwidth="1920" offheight="1080"/>
+        <quality shadowsize="4096"/>
+    </visual>
 
-  <worldbody>
-    <geom name="floor" size="2 2 0.05" type="plane" material="left_groundplane" pos="0 0 0"/>
-    <camera name="overview" pos="0 -0.5 0.8" xyaxes="1 0 0 0 0.574 0.819" fovy="60"/>
-  </worldbody>
+    <worldbody>
+        <!-- 地面：平面，尺寸 2×2、厚度方向 0.05，材质 left_groundplane（注意这里复用了左手的材质名），位置 (0, 0, 0) -->
+        <geom name="floor" size="2 2 0.05" type="plane" material="left_groundplane" pos="0 0 0"/>
+        <!-- 相机 overview：位置 (0, -0.5, 0.8)，xyaxes 定义相机朝向，fovy 60° -->
+        <camera name="overview" pos="0 -0.5 0.8" xyaxes="1 0 0 0 0.574 0.819" fovy="60"/>
+    </worldbody>
 
-  <keyframe>
-    <!-- Per hand qpos (19): pos_x pos_y pos_z  quat_w quat_x quat_y quat_z  12×finger -->
-    <!-- Per hand ctrl (15): pos_x pos_y pos_z  12×finger (rotation via qpos, no actuator) -->
-    <!-- Palms-down orientation is baked into the orient body quat -->
-    <key name="home"
-      qpos="
+    <keyframe>
+        <!-- Per hand qpos (19): pos_x pos_y pos_z  quat_w quat_x quat_y quat_z  12×finger -->
+        <!-- 每只手 qpos = 3（平移）+ 4（四元数 w x y z）+ 12（手指）= 19 -->
+
+        <!-- Per hand ctrl (15): pos_x pos_y pos_z  12×finger (rotation via qpos, no actuator) -->
+        <!-- 每只手 ctrl = 3（平移）+ 12（手指）= 15，旋转只通过 qpos，没有对应执行器 -->
+
+        <!-- Palms-down orientation is baked into the orient body quat -->
+        <!-- 掌心向下姿态已经“烘焙”到 orient body 的四元数里 -->
+
+        <!-- ps home 关键帧。qpos 按 “右手 + 左手” 拼接：-->
+        <!-- 右手 qpos（19 值）：0.12 0 0.05 表示 x、y、z 方向上的平移位置，1 0 0 0 表示四元数，这里是单位四元数（w=1），即无旋转（因为掌心向下姿态已写进模型本体）；12 个 0 表示手指伸直 -->
+        <!-- ctrl（右手 15 + 左手 15）：位置 + 12 个 0 -->
+        <key name="home" qpos="
         0.12 0 0.05  1 0 0 0  0 0 0 0 0 0 0 0 0 0 0 0
-       -0.12 0 0.05  1 0 0 0  0 0 0 0 0 0 0 0 0 0 0 0"
-      ctrl="
+       -0.12 0 0.05  1 0 0 0  0 0 0 0 0 0 0 0 0 0 0 0" ctrl="
         0.12 0 0.05  0 0 0 0 0 0 0 0 0 0 0 0
-       -0.12 0 0.05  0 0 0 0 0 0 0 0 0 0 0 0"
-    />
-  </keyframe>
+       -0.12 0 0.05  0 0 0 0 0 0 0 0 0 0 0 0" />
+    </keyframe>
 </mujoco>

@@ -18,6 +18,7 @@ dist/
 .DS_Store
 .vscode/
 .idea/
+.history/
 
 # Sphinx docs build artifacts
 docs/_build/

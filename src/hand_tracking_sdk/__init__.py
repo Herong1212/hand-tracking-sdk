@@ -1,4 +1,8 @@
-"""Public API surface for the Hand Tracking SDK."""
+"""
+Public API surface for the Hand Tracking SDK.
+
+本文件的作用：可以只写包名，就不需要每用一个类，都要知道它在哪个具体文件里了
+"""
 
 from hand_tracking_sdk.__about__ import __version__
 from hand_tracking_sdk.client import (
@@ -90,6 +94,11 @@ from hand_tracking_sdk.visualization import (
     VisualizationFrame,
 )
 
+# ! 只有【星号导入】才会触发 __all__；若没有使用 import *，则可以忽略 __all__ 中列举的类或者函数！
+# 即：当 Python 遇到 from package_name import *，它的规则是：
+# 有 __all___ 时，只导入 __all__ 列表里列出的名字；
+# 没有 __all__ 时，导入所有「不以 _ 开头」的名字；
+# ps 那为什么本项目要写 __all__？答：为了清楚地告诉读代码的人：「这个包对外公开的就是这 75 个名字，其它都是内部实现」
 __all__ = [
     "ClientCallbackError",
     "ClientConfigurationError",

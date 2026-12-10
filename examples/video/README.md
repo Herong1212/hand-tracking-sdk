@@ -30,11 +30,11 @@ uv run examples/video/test_pattern_video_host.py
 uv run examples/video/shadow_hand_video_host.py --mocap-tcp-port 5555
 
 # Common flags:
-#   --tcp-port 8765         WebSocket signaling port
-#   --mocap-tcp-port 5555   Quest telemetry TCP port
-#   --preset 720p           Video resolution (480p / 720p / 1080p)
-#   --verbose               Enable detailed logging
-#   --perf                  Log per-frame timing (MuJoCo hosts only)
+#   --tcp-port 8765         WebSocket 信令端口，用于协商建立 WebRTC 连接
+#   --mocap-tcp-port 5555   接收 Quest 追踪数据的 TCP 端口
+#   --preset 720p           设置视频分辨率，可选 480p、720p、1080p
+#   --verbose               输出详细日志
+#   --perf                  性能日志开关，用于输出 MuJoCo 视频处理每帧各阶段的耗时，帮助排查卡顿、定位性能瓶颈
 ```
 
 Point the Quest app's signaling URL at `ws://<HOST_IP>:8765`.
@@ -43,9 +43,9 @@ Point the Quest app's signaling URL at `ws://<HOST_IP>:8765`.
 
 | File | Purpose |
 |------|---------|
-| `_common.py` | Shared argument parsing, mocap pump, MuJoCo host runner |
-| `_tracking.py` | Relative head camera and wrist tracking from mocap frames |
-| `_retarget.py` | Lightweight vector-based finger retargeting for MuJoCo |
+| `_common.py` | Shared argument parsing, mocap pump, MuJoCo host runner，即处理命令行参数、持续接收动作捕捉数据，以及运行 MuJoCo 主机程序 |
+| `_tracking.py` | Relative head camera and wrist tracking from mocap frames，即从追踪帧中处理相对头部摄像机控制和手腕追踪 |
+| `_retarget.py` | Lightweight vector-based finger retargeting for MuJoCo，即使用轻量的向量方法，将手指动作映射到 MuJoCo 机器人手 |
 
 ## Assets
 

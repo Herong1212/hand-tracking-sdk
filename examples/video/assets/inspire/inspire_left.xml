@@ -1,33 +1,78 @@
 <mujoco model="inspire_left">
+    <!-- NOTE compiler：模型编译器的配置元素 -->
+    <!-- meshdir="assets"：网格（STL）文件的查找目录，相对于本 XML 文件所在位置，即 当前目录下的 assets 目录 -->
+    <!-- autolimits="true"：当某些关节未显式给出 `range` 时，自动从网格数据推断关节运动范围（此文件里其实都显式给了 range，但保留该选项作为兜底） -->
     <compiler angle="radian" meshdir="assets" autolimits="true" />
 
-    <option timestep="0.001"
-        iterations="20" ls_iterations="50">
+    <!-- NOTE option：仿真求解选项 -->
+    <!-- timestep="0.001"：仿真时间步长 = 0.001 秒（即 1kHz 的物理仿真频率），即物理引擎每走一步，把「仿真时间」向前推进 0.001 秒（也就是物理积分以 1000 Hz 的频率计算）-->
+    <!-- iterations="20"：约束求解器（如接触、关节限制）的最大迭代次数，越大越精确但越慢 -->
+    <!-- ls_iterations="50"：软约束求解器（noslip、soft 约束等）的线搜索迭代次数 -->
+    <option timestep="0.001" iterations="20" ls_iterations="50">
+        <!-- * flag：开关/标志位元素 -->
+        <!-- eulerdamp="disable"：关闭欧拉阻尼（Euler damping）。欧拉阻尼是 MuJoCo 对球铰等 3 自由度关节的一种额外阻尼近似，关闭后球铰关节的物理行为更标准、更真实 -->
         <flag eulerdamp="disable" />
     </option>
 
+    <!-- NOTE default：定义后续所有同类元素的默认属性，避免每个 geom/joint 重复写 -->
     <default>
+        <!-- density="800"：默认密度 800 kg/m³（只在未显式给定质量时用于计算质量） -->
+        <!-- `condim="1"`：接触维度为 1，即只保留法向接触（不考虑切向摩擦的完整接触），减少计算量 -->
+        <!-- `contype="0"`：接触类型位掩码为 0，表示该 geom 不产生任何接触 -->
+        <!-- `conaffinity="0"`：接触亲和性为 0，表示不与任何对象发生碰撞。二者配合等于「默认不参与碰撞」，后续需要碰撞的 geom 会单独重写 -->
         <geom density="800" condim="1" contype="0" conaffinity="0" />
+
+        <!-- `kp="800"`：位置控制器的刚度增益（等效弹簧刚度）800，数值越大越「硬」、跟踪越强 -->
+        <!-- `dampratio="1.0"`：阻尼比 1.0，即临界阻尼，使位置控制无超调、平稳收敛 -->
+        <!-- `inheritrange="1"`：让执行器的目标范围继承对应关节的 `range`，即目标值不会超过关节的物理限制 -->
         <position kp="800" dampratio="1.0" inheritrange="1" />
+
+        <!-- `damping="0.0"`：关节阻尼 0（关节本身不引入额外阻尼） -->
+        <!-- `armature="1.0"`：电枢惯量 1.0（模拟电机转子等附加惯量） -->
+        <!-- `frictionloss="0.0"`：摩擦损耗 0 -->
         <joint damping="0.0" armature="1.0" frictionloss="0.0" />
+
+        <!-- `size="0.01"`：默认尺寸 0.01 m -->
+        <!-- `type="sphere"`：默认类型为球体 -->
+        <!-- `group="3"`：可视化分组为 3（分组用于选择性地显示/隐藏，如骨骼、标记点等） -->
         <site size="0.01" type="sphere" rgba="1 0 0 1" group="3" />
     </default>
 
 
+    <!-- NOTE visual：全局可视化设置 -->
     <visual>
+        <!-- ps headlight：内置头灯（跟随相机的光源） -->
+        <!-- `diffuse="0.6 0.6 0.6"`：漫反射光强度（RGB 各 0.6） -->
+        <!-- `ambient="0.1 0.1 0.1"`：环境光强度 -->
+        <!-- `specular="0.9 0.9 0.9"`：镜面反射强度 -->
         <headlight diffuse="0.6 0.6 0.6" ambient="0.1 0.1 0.1" specular="0.9 0.9 0.9" />
+
+        <!-- `rgba haze="0.15 0.25 0.35 1"`：雾霾颜色（R=0.15，G=0.25，B=0.35，A=1），用于营造深度感 -->
         <rgba haze="0.15 0.25 0.35 1" />
+
+        <!-- ps global：全局相机初始视角 -->
+        <!-- azimuth="140"：方位角 140°（绕 Z 轴的水平旋转） -->
+        <!-- elevation="-20"：仰角 -20°（绕 Y 轴的俯仰旋转） -->
+        <!-- ! 注意这里没有绕 X 轴的翻滚，因为全局相机不可以翻滚！如果需要翻滚，则需要在 worldbody 中再重新增加一个 camera 相机，并用 xyaxes 或者 quat 来完整确定该相机的 位姿 -->
         <global azimuth="140" elevation="-20" />
     </visual>
+
+    <!-- NOTE asset：资源声明区，定义纹理、材质、网格 -->
     <asset>
-        <texture type="skybox" builtin="gradient" rgb1="0.3 0.5 0.7" rgb2="0 0 0" width="512"
-            height="3072" />
-        <texture type="2d" name="left_groundplane" builtin="checker" mark="edge" rgb1="0.2 0.3 0.4"
-            rgb2="0.1 0.2 0.3"
-            markrgb="0.8 0.8 0.8" width="300" height="300" />
-        <material name="left_groundplane" texture="left_groundplane" texuniform="true"
-            texrepeat="5 5"
-            reflectance="0.2" />
+        <!-- type="skybox"：[2d, cube, skybox], “cube”，用作天空盒背景 -->
+        <!-- builtin="gradient"：[none, gradient, checker, flat], “none”，使用内置的渐变纹理 -->
+        <!-- width="512" height="3072"：纹理像素尺寸 -->
+        <texture type="skybox" builtin="gradient" rgb1="0.3 0.5 0.7" rgb2="0 0 0" width="512" height="3072" />
+        <texture type="2d" name="left_groundplane" builtin="checker" mark="edge" rgb1="0.2 0.3 0.4" rgb2="0.1 0.2 0.3" markrgb="0.8 0.8 0.8" width="300" height="300" />
+
+        <!-- `texture="left_groundplane"`：绑定上面定义的纹理 -->
+        <!-- `texuniform="true"`：统一缩放纹理坐标（棋盘格保持正方形）-->
+        <!-- `texrepeat="5 5"`：纹理在 x、y 方向重复 5 次 -->
+        <!-- `reflectance="0.2"`：反射率 0.2 -->
+        <material name="left_groundplane" texture="left_groundplane" texuniform="true" texrepeat="5 5" reflectance="0.2" />
+
+
+        <!-- `content_type="model/stl"`：string, optional，文件类型为 STL -->
         <mesh name="L_hand_base_link" content_type="model/stl" file="L_hand_base_link.STL" />
         <mesh name="Link11_L" content_type="model/stl" file="Link11_L.STL" />
         <mesh name="Link12_L" content_type="model/stl" file="Link12_L.STL" />
@@ -43,245 +88,200 @@
         <mesh name="Link22_L" content_type="model/stl" file="Link22_L.STL" />
     </asset>
 
+    <!-- NOTE worldbody：世界坐标系根体，所有刚体都定义在其中 -->
     <worldbody>
-        <light pos="0 0 3.5" dir="0 0 -1" directional="false" />
+        <!-- ps 定义一个点光源 -->
+        <!-- `pos="0 0 3.5"`：光源位置（世界坐标，z=3.5，位于手正上方） -->
+        <!-- `dir="0 0 -1"`：光照方向朝 -Z（向下照射） -->
+        <!-- `directional="false"`：不是平行光，而是聚光/点光源 -->
+        <!-- mode="fixed"：[fixed, track, trackcom, targetbody, targetbodycom], “fixed”，指定了如何在正向运动学中计算世界坐标系中的光源位置和方向（这反过来又决定了光源照射到什么区域 -->
+        <light pos="0 0 3.5" dir="0 0 -1" directional="false" mode="fixed" />
+
+        <!-- ps body name="left_hand_base"：手的根刚体 -->
+        <!-- `pos="0 0 0.0"`：初始位置在世界原点 -->
+        <!-- `gravcomp="1"`：重力补偿力，以体重的百分比表示。此属性会产生一个向上作用于身体重心的力，以抵消重力。例如，值为 1 时，产生的向上力等于体重，正好抵消重力。大于 1 值将产生净向上力或浮力效（常用于遥操作/受控手，让手「漂浮」，由执行器负责运动） -->
         <body name="left_hand_base" pos="0 0 0.0" gravcomp="1">
+            <!-- type="slide"：[free, ball, slide, hinge], “hinge”，平动关节 -->
+            <!-- `pos="0 0 0"`：关节在本体局部坐标中的位置（此处即关节中心在基座原点）-->
+            <!-- `axis="1 0 0"` / `"0 1 0"` / `"0 0 1"`：关节运动轴分别为 X / Y / Z 轴 -->
+            <!-- `range="-1.0 1.0"`：运动范围 ±1.0 米 -->
             <joint name="left_pos_x" type="slide" pos="0 0 0" axis="1 0 0" range="-1.0 1.0" />
             <joint name="left_pos_y" type="slide" pos="0 0 0" axis="0 1 0" range="-1.0 1.0" />
             <joint name="left_pos_z" type="slide" pos="0 0 0" axis="0 0 1" range="-1.0 1.0" />
+
+            <!-- ! 注意这里增加了一个 ball（球铰）关节。表示腕部旋转自由度，但是没有设置单独的执行器 -->
             <joint name="left_rot" type="ball" pos="0 0 0" />
+
+            <!-- ps body name="left_hand_orient"：嵌套的朝向子刚体 -->
+            <!-- `quat="0 0.7071 0 0.7071"`：四元数 (w=0, x=0, y=0.7071, z=0.7071)，表示绕 Y 轴旋转 90°。用于把导入的网格坐标系对齐到期望的手朝向 -->
             <body name="left_hand_orient" quat="0 0.7071 0 0.7071">
-            <camera name="left_track" pos="0.868 -0.348 -0.175"
-                xyaxes="0.037 0.999 -0.000 0.011 -0.000 1.000" />
-            <site name="left_palm" pos="0 -0.06 0" type="box"
-                size="0.01 0.02 0.03" quat="0 0 -1 1" />
-            <geom type="box" name="collision_hand_left_palm_0" size="0.01 0.04 0.04" pos="0 -0.1 0"
-                contype="0" conaffinity="0" group="3" density="0" rgba="0 1 0 1" />
-            <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.1 0.1 0.1 1"
-                mesh="L_hand_base_link" />
-            <geom type="mesh" rgba="0.1 0.1 0.1 1" mesh="L_hand_base_link" />
-            <body name="left_thumb_proximal_base" pos="-0.01696 -0.0691 0.02045"
-                quat="0.499998 0.5 -0.5 0.500002">
-                <inertial pos="0.0048817 0.00038782 -0.00722"
-                    quat="0.445981 0.352284 0.495833 0.656617"
-                    mass="0.0018869" diaginertia="8.66031e-08 6.87331e-08 4.94199e-08" />
-                <joint name="left_thumb_proximal_yaw_joint" pos="0 0 0" axis="0 0 1"
-                    range="-0.1 1.3" />
-                <geom type="mesh" contype="0" conaffinity="0" group="1" density="0"
-                    rgba="0.1 0.1 0.1 1"
-                    mesh="Link11_L" />
-                <geom type="mesh" rgba="0.1 0.1 0.1 1" mesh="Link11_L" />
-                <body name="left_thumb_proximal" pos="0.0099867 0.0098242 -0.0089"
-                    quat="0.704571 -0.704573 -0.0598169 0.0598167">
-                    <inertial pos="0.021936 -0.01279 -0.0080386"
-                        quat="0.25452 0.660687 -0.251949 0.659723"
-                        mass="0.0066101" diaginertia="2.78701e-06 2.44024e-06 8.6466e-07" />
-                    <joint name="left_thumb_proximal_pitch_joint" pos="0 0 0" axis="0 0 -1"
-                        range="0 0.5" />
-                    <geom type="mesh" contype="0" conaffinity="0" group="1" density="0"
-                        rgba="0.1 0.1 0.1 1"
-                        mesh="Link12_L" />
-                    <geom type="mesh" rgba="0.1 0.1 0.1 1" mesh="Link12_L" />
-                    <geom name="collision_hand_left_thumb_1" type="capsule"
-                        fromto="-0.003140 0.002501 -0.005 0.047924 -0.035228 -0.005"
-                        size="0.01" contype="0" conaffinity="0" group="3" density="0"
-                        rgba="0 1 0 1" />
-                    <body name="left_thumb_intermediate" pos="0.04407 -0.034553 -0.0008">
-                        <inertial pos="0.0095531 0.0016282 -0.0072002"
-                            quat="0.30738 0.636732 -0.307526 0.636803" mass="0.0037844"
-                            diaginertia="4.6532e-07 4.48114e-07 2.45646e-07" />
-                        <joint name="left_thumb_intermediate_joint" pos="0 0 0" axis="0 0 -1"
-                            range="0 0.8" />
-                        <geom type="mesh" contype="0" conaffinity="0" group="1" density="0"
-                            rgba="0.1 0.1 0.1 1"
-                            mesh="Link13_L" />
-                        <geom type="mesh" rgba="0.1 0.1 0.1 1" mesh="Link13_L" />
-                        <body name="left_thumb_distal" pos="0.020248 -0.010156 -0.0012">
-                            <inertial pos="0.0092888 -0.004953 -0.0060033"
-                                quat="0.266264 0.65596 -0.262836 0.655544" mass="0.003344"
-                                diaginertia="2.0026e-07 1.95246e-07 8.1594e-08" />
-                            <joint name="left_thumb_distal_joint" pos="0 0 0" axis="0 0 -1"
-                                range="0 1.2" />
-                            <geom type="mesh" contype="0" conaffinity="0" group="1" density="0"
-                                rgba="0.1 0.1 0.1 1"
-                                mesh="Link14_L" />
-                            <geom type="mesh" rgba="0.1 0.1 0.1 1" mesh="Link14_L" />
-                            <geom name="collision_hand_left_thumb_0" type="capsule" size="0.005"
-                                fromto="-0.01 0.01 0 0.0159104 -0.0156076 -0.00599021"
-                                contype="0" conaffinity="0"
-                                group="3" density="0" rgba="0 1 0 1" />
-                            <site name="left_thumb_tip" pos="0.0159104 -0.0156076 -0.00599021" />
-                            <site name="track_hand_left_thumb_tip"
-                                pos="0.0159104 -0.0156076 -0.00599021" />
-                            <site name="trace_hand_left_thumb_tip"
-                                pos="0.0159104 -0.0156076 -0.00599021" />
+
+                <!-- ps camera：追踪相机 -->
+                <!-- pos="0.868 -0.348 -0.175"：相机在手局部坐标系中的位置（右侧/偏下前方，用于观察左手） -->
+                <!-- xyaxes="0.037 0.999 -0.000 0.011 -0.000 1.000"：相机朝向的 x 轴和 y 轴方向（定义相机姿态） -->
+                <!-- ! 相机位姿的两种定义方式：pos + xyaxes 和 pos + quat，这里采用 pos + xyaxes 方式 -->
+                <camera name="left_track" pos="0.868 -0.348 -0.175" xyaxes="0.037 0.999 -0.000 0.011 -0.000 1.000" />
+
+                <!-- ps site name="left_palm"：掌心标记点 -->
+                <!-- `type="box" size="0.01 0.02 0.03"`：盒状站点，尺寸 0.01×0.02×0.03 m -->
+                <!-- `quat="0 0 -1 1"`：站点的朝向四元数 -->
+                <site name="left_palm" pos="0 -0.06 0" type="box" size="0.01 0.02 0.03" quat="0 0 -1 1" />
+
+                <!-- ps geom：掌心的碰撞体 -->
+                <geom type="box" name="collision_hand_left_palm_0" size="0.01 0.04 0.04" pos="0 -0.1 0" contype="0" conaffinity="0" group="3" density="0" rgba="0 1 0 1" />
+                <!-- geom：仅用于可视化的掌根网格 -->
+                <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.1 0.1 0.1 1" mesh="L_hand_base_link" />
+                <!-- geom：带碰撞的掌根网格（与第 51 行同名网格，但此处默认属性让它参与碰撞/有质量） -->
+                <geom type="mesh" rgba="0.1 0.1 0.1 1" mesh="L_hand_base_link" />
+                <!-- ! 上面两行形成一对「视觉网格 + 碰撞网格」，是 MuJoCo 常用的模式：一个只显示、无碰撞；另一个参与物理 -->
+
+                <!-- * 拇指 -->
+                <body name="left_thumb_proximal_base" pos="-0.01696 -0.0691 0.02045" quat="0.499998 0.5 -0.5 0.500002">
+                    <inertial pos="0.0048817 0.00038782 -0.00722" quat="0.445981 0.352284 0.495833 0.656617" mass="0.0018869" diaginertia="8.66031e-08 6.87331e-08 4.94199e-08" />
+                    <!-- ps 拇指 近节偏航（yaw）关节 -->
+                    <joint name="left_thumb_proximal_yaw_joint" pos="0 0 0" axis="0 0 1" range="-0.1 1.3" />
+                    <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.1 0.1 0.1 1" mesh="Link11_L" />
+                    <geom type="mesh" rgba="0.1 0.1 0.1 1" mesh="Link11_L" />
+                    <body name="left_thumb_proximal" pos="0.0099867 0.0098242 -0.0089" quat="0.704571 -0.704573 -0.0598169 0.0598167">
+                        <inertial pos="0.021936 -0.01279 -0.0080386" quat="0.25452 0.660687 -0.251949 0.659723" mass="0.0066101" diaginertia="2.78701e-06 2.44024e-06 8.6466e-07" />
+                        <!-- ps 拇指 近节俯仰（pitch）关节 -->
+                        <joint name="left_thumb_proximal_pitch_joint" pos="0 0 0" axis="0 0 -1" range="0 0.5" />
+                        <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.1 0.1 0.1 1" mesh="Link12_L" />
+                        <geom type="mesh" rgba="0.1 0.1 0.1 1" mesh="Link12_L" />
+                        <geom name="collision_hand_left_thumb_1" type="capsule" fromto="-0.003140 0.002501 -0.005 0.047924 -0.035228 -0.005" size="0.01" contype="0" conaffinity="0" group="3" density="0" rgba="0 1 0 1" />
+                        <body name="left_thumb_intermediate" pos="0.04407 -0.034553 -0.0008">
+                            <inertial pos="0.0095531 0.0016282 -0.0072002" quat="0.30738 0.636732 -0.307526 0.636803" mass="0.0037844" diaginertia="4.6532e-07 4.48114e-07 2.45646e-07" />
+                            <!-- ps 拇指 中节 -->
+                            <joint name="left_thumb_intermediate_joint" pos="0 0 0" axis="0 0 -1" range="0 0.8" />
+                            <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.1 0.1 0.1 1" mesh="Link13_L" />
+                            <geom type="mesh" rgba="0.1 0.1 0.1 1" mesh="Link13_L" />
+                            <body name="left_thumb_distal" pos="0.020248 -0.010156 -0.0012">
+                                <inertial pos="0.0092888 -0.004953 -0.0060033" quat="0.266264 0.65596 -0.262836 0.655544" mass="0.003344" diaginertia="2.0026e-07 1.95246e-07 8.1594e-08" />
+                                <!-- ps 拇指 远节 -->
+                                <joint name="left_thumb_distal_joint" pos="0 0 0" axis="0 0 -1" range="0 1.2" />
+                                <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.1 0.1 0.1 1" mesh="Link14_L" />
+                                <geom type="mesh" rgba="0.1 0.1 0.1 1" mesh="Link14_L" />
+                                <geom name="collision_hand_left_thumb_0" type="capsule" size="0.005" fromto="-0.01 0.01 0 0.0159104 -0.0156076 -0.00599021" contype="0" conaffinity="0" group="3" density="0" rgba="0 1 0 1" />
+                                <site name="left_thumb_tip" pos="0.0159104 -0.0156076 -0.00599021" />
+                                <site name="track_hand_left_thumb_tip" pos="0.0159104 -0.0156076 -0.00599021" />
+                                <site name="trace_hand_left_thumb_tip" pos="0.0159104 -0.0156076 -0.00599021" />
+                            </body>
                         </body>
                     </body>
                 </body>
-            </body>
-            <body name="left_index_proximal" pos="0.00028533 -0.13653 0.032268"
-                quat="0.999848 -0.0174526 0 0">
-                <inertial pos="0.0012971 -0.011934 -0.0059998"
-                    quat="0.489677 0.510115 -0.489692 0.510099"
-                    mass="0.0042405" diaginertia="6.9402e-07 6.62904e-07 2.10916e-07" />
-                <joint name="left_index_proximal_joint" pos="0 0 0" axis="0 0 -1" range="0 1.7" />
-                <geom type="mesh" contype="0" conaffinity="0" group="1" density="0"
-                    rgba="0.1 0.1 0.1 1"
-                    mesh="Link15_L" />
-                <geom type="mesh" rgba="0.1 0.1 0.1 1" mesh="Link15_L" />
-                <geom name="collision_hand_left_index_1" type="capsule"
-                    fromto="-0.000437 0.009413 -0.005 0.002139 -0.032175 -0.005"
-                    size="0.005" contype="0" conaffinity="0" group="3" density="0"
-                    rgba="0 1 0 1" />
-                <body name="left_index_intermediate" pos="-0.0024229 -0.032041 -0.001">
-                    <inertial pos="0.0021753 -0.019567 -0.005"
-                        quat="0.528694 0.469555 -0.528694 0.469555"
-                        mass="0.0045682" diaginertia="7.8176e-07 7.72427e-07 8.47209e-08" />
-                    <joint name="left_index_intermediate_joint" pos="0 0 0" axis="0 0 -1"
-                        range="0 1.7" />
-                    <geom type="mesh" contype="0" conaffinity="0" group="1" density="0"
-                        rgba="0.1 0.1 0.1 1"
-                        mesh="Link16_L" />
-                    <geom type="mesh" rgba="0.1 0.1 0.1 1" mesh="Link16_L" />
-                    <geom name="collision_hand_left_index_0" type="capsule" size="0.005"
-                        fromto="0.005 -0.0 -0.005 -0.00412053 -0.0433132 -0.00501047"
-                        contype="0" conaffinity="0"
-                        group="3" density="0" rgba="0 1 0 1" />
-                    <site name="left_index_tip" pos="-0.00412053 -0.0433132 -0.00501047" />
-                    <site name="track_hand_left_index_tip"
-                        pos="-0.00412053 -0.0433132 -0.00501047" />
-                    <site name="trace_hand_left_index_tip"
-                        pos="-0.00412053 -0.0433132 -0.00501047" />
+
+                <!-- * 食指 -->
+                <body name="left_index_proximal" pos="0.00028533 -0.13653 0.032268" quat="0.999848 -0.0174526 0 0">
+                    <inertial pos="0.0012971 -0.011934 -0.0059998" quat="0.489677 0.510115 -0.489692 0.510099" mass="0.0042405" diaginertia="6.9402e-07 6.62904e-07 2.10916e-07" />
+                    <!-- ps 食指 近节 -->
+                    <joint name="left_index_proximal_joint" pos="0 0 0" axis="0 0 -1" range="0 1.7" />
+                    <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.1 0.1 0.1 1" mesh="Link15_L" />
+                    <geom type="mesh" rgba="0.1 0.1 0.1 1" mesh="Link15_L" />
+                    <geom name="collision_hand_left_index_1" type="capsule" fromto="-0.000437 0.009413 -0.005 0.002139 -0.032175 -0.005" size="0.005" contype="0" conaffinity="0" group="3" density="0" rgba="0 1 0 1" />
+                    <body name="left_index_intermediate" pos="-0.0024229 -0.032041 -0.001">
+                        <inertial pos="0.0021753 -0.019567 -0.005" quat="0.528694 0.469555 -0.528694 0.469555" mass="0.0045682" diaginertia="7.8176e-07 7.72427e-07 8.47209e-08" />
+                        <!-- ps 食指 中节 -->
+                        <joint name="left_index_intermediate_joint" pos="0 0 0" axis="0 0 -1" range="0 1.7" />
+                        <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.1 0.1 0.1 1" mesh="Link16_L" />
+                        <geom type="mesh" rgba="0.1 0.1 0.1 1" mesh="Link16_L" />
+                        <geom name="collision_hand_left_index_0" type="capsule" size="0.005" fromto="0.005 -0.0 -0.005 -0.00412053 -0.0433132 -0.00501047" contype="0" conaffinity="0" group="3" density="0" rgba="0 1 0 1" />
+                        <site name="left_index_tip" pos="-0.00412053 -0.0433132 -0.00501047" />
+                        <site name="track_hand_left_index_tip" pos="-0.00412053 -0.0433132 -0.00501047" />
+                        <site name="trace_hand_left_index_tip" pos="-0.00412053 -0.0433132 -0.00501047" />
+                    </body>
                 </body>
-            </body>
-            <body name="left_middle_proximal" pos="0.00028533 -0.1371 0.01295">
-                <inertial pos="0.0012971 -0.011934 -0.0059999"
-                    quat="0.489677 0.510115 -0.489692 0.510099"
-                    mass="0.0042405" diaginertia="6.9402e-07 6.62904e-07 2.10916e-07" />
-                <joint name="left_middle_proximal_joint" pos="0 0 0" axis="0 0 -1" range="0 1.7" />
-                <geom type="mesh" contype="0" conaffinity="0" group="1" density="0"
-                    rgba="0.1 0.1 0.1 1"
-                    mesh="Link17_L" />
-                <geom type="mesh" rgba="0.1 0.1 0.1 1" mesh="Link17_L" />
-                <geom name="collision_hand_left_middle_1" type="capsule"
-                    fromto="-0.000437 0.009413 -0.005 0.002139 -0.032175 -0.005"
-                    size="0.005" contype="0" conaffinity="0" group="3" density="0"
-                    rgba="0 1 0 1" />
-                <body name="left_middle_intermediate" pos="-0.0024229 -0.032041 -0.001">
-                    <inertial pos="0.001921 -0.020796 -0.0049999"
-                        quat="0.531603 0.466115 -0.531728 0.466262"
-                        mass="0.0050397" diaginertia="9.8385e-07 9.73288e-07 9.14016e-08" />
-                    <joint name="left_middle_intermediate_joint" pos="0 0 0" axis="0 0 -1"
-                        range="0 1.7" />
-                    <geom type="mesh" contype="0" conaffinity="0" group="1" density="0"
-                        rgba="0.1 0.1 0.1 1"
-                        mesh="Link18_L" />
-                    <geom type="mesh" rgba="0.1 0.1 0.1 1" mesh="Link18_L" />
-                    <geom name="collision_hand_left_middle_0" type="capsule" size="0.005"
-                        fromto="0.005 -0.0 -0.005 -0.00426879 -0.0466043 -0.00498678"
-                        contype="0" conaffinity="0"
-                        group="3" density="0" rgba="0 1 0 1" />
-                    <site name="left_middle_tip" pos="-0.00426879 -0.0466043 -0.00498678" />
-                    <site name="track_hand_left_middle_tip"
-                        pos="-0.00426879 -0.0466043 -0.00498678" />
-                    <site name="trace_hand_left_middle_tip"
-                        pos="-0.00426879 -0.0466043 -0.00498678" />
+
+                <!-- * 中指 -->
+                <body name="left_middle_proximal" pos="0.00028533 -0.1371 0.01295">
+                    <inertial pos="0.0012971 -0.011934 -0.0059999" quat="0.489677 0.510115 -0.489692 0.510099" mass="0.0042405" diaginertia="6.9402e-07 6.62904e-07 2.10916e-07" />
+                    <!-- ps 中指 近节 -->
+                    <joint name="left_middle_proximal_joint" pos="0 0 0" axis="0 0 -1" range="0 1.7" />
+                    <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.1 0.1 0.1 1" mesh="Link17_L" />
+                    <geom type="mesh" rgba="0.1 0.1 0.1 1" mesh="Link17_L" />
+                    <geom name="collision_hand_left_middle_1" type="capsule" fromto="-0.000437 0.009413 -0.005 0.002139 -0.032175 -0.005" size="0.005" contype="0" conaffinity="0" group="3" density="0" rgba="0 1 0 1" />
+                    <body name="left_middle_intermediate" pos="-0.0024229 -0.032041 -0.001">
+                        <inertial pos="0.001921 -0.020796 -0.0049999" quat="0.531603 0.466115 -0.531728 0.466262" mass="0.0050397" diaginertia="9.8385e-07 9.73288e-07 9.14016e-08" />
+                        <!-- ps 中指 中节 -->
+                        <joint name="left_middle_intermediate_joint" pos="0 0 0" axis="0 0 -1" range="0 1.7" />
+                        <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.1 0.1 0.1 1" mesh="Link18_L" />
+                        <geom type="mesh" rgba="0.1 0.1 0.1 1" mesh="Link18_L" />
+                        <geom name="collision_hand_left_middle_0" type="capsule" size="0.005" fromto="0.005 -0.0 -0.005 -0.00426879 -0.0466043 -0.00498678" contype="0" conaffinity="0" group="3" density="0" rgba="0 1 0 1" />
+                        <site name="left_middle_tip" pos="-0.00426879 -0.0466043 -0.00498678" />
+                        <site name="track_hand_left_middle_tip" pos="-0.00426879 -0.0466043 -0.00498678" />
+                        <site name="trace_hand_left_middle_tip" pos="-0.00426879 -0.0466043 -0.00498678" />
+                    </body>
                 </body>
-            </body>
-            <body name="left_ring_proximal" pos="0.00028533 -0.13691 -0.0062872"
-                quat="0.999657 0.026177 0 0">
-                <inertial pos="0.0012971 -0.011934 -0.0059999"
-                    quat="0.489677 0.510114 -0.489692 0.510099"
-                    mass="0.0042405" diaginertia="6.9402e-07 6.62904e-07 2.10916e-07" />
-                <joint name="left_ring_proximal_joint" pos="0 0 0" axis="0 0 -1" range="0 1.7" />
-                <geom type="mesh" contype="0" conaffinity="0" group="1" density="0"
-                    rgba="0.1 0.1 0.1 1"
-                    mesh="Link19_L" />
-                <geom type="mesh" rgba="0.1 0.1 0.1 1" mesh="Link19_L" />
-                <geom name="collision_hand_left_ring_1" type="capsule"
-                    fromto="-0.000437 0.009413 -0.005 0.002139 -0.032175 -0.005"
-                    size="0.005" contype="0" conaffinity="0" group="3" density="0"
-                    rgba="0 1 0 1" />
-                <body name="left_ring_intermediate" pos="-0.0024229 -0.032041 -0.001">
-                    <inertial pos="0.0021753 -0.019567 -0.005"
-                        quat="0.528694 0.469556 -0.528694 0.469556"
-                        mass="0.0045682" diaginertia="7.8176e-07 7.72437e-07 8.47208e-08" />
-                    <joint name="left_ring_intermediate_joint" pos="0 0 0" axis="0 0 -1"
-                        range="0 1.7" />
-                    <geom type="mesh" contype="0" conaffinity="0" group="1" density="0"
-                        rgba="0.1 0.1 0.1 1"
-                        mesh="Link20_L" />
-                    <geom type="mesh" rgba="0.1 0.1 0.1 1" mesh="Link20_L" />
-                    <geom name="collision_hand_left_ring_0" type="capsule" size="0.005"
-                        fromto="0.005 -0.0 -0.005 -0.00366554 -0.0433541 -0.00501047"
-                        contype="0" conaffinity="0"
-                        group="3" density="0" rgba="0 1 0 1" />
-                    <site name="left_ring_tip" pos="-0.00366554 -0.0433541 -0.00501047" />
-                    <site name="track_hand_left_ring_tip"
-                        pos="-0.00366554 -0.0433541 -0.00501047" />
-                    <site name="trace_hand_left_ring_tip"
-                        pos="-0.00366554 -0.0433541 -0.00501047" />
+
+
+                <!-- * 无名指 -->
+                <body name="left_ring_proximal" pos="0.00028533 -0.13691 -0.0062872" quat="0.999657 0.026177 0 0">
+                    <inertial pos="0.0012971 -0.011934 -0.0059999" quat="0.489677 0.510114 -0.489692 0.510099" mass="0.0042405" diaginertia="6.9402e-07 6.62904e-07 2.10916e-07" />
+                    <!-- ps 无名指 近节 -->
+                    <joint name="left_ring_proximal_joint" pos="0 0 0" axis="0 0 -1" range="0 1.7" />
+                    <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.1 0.1 0.1 1" mesh="Link19_L" />
+                    <geom type="mesh" rgba="0.1 0.1 0.1 1" mesh="Link19_L" />
+                    <geom name="collision_hand_left_ring_1" type="capsule" fromto="-0.000437 0.009413 -0.005 0.002139 -0.032175 -0.005" size="0.005" contype="0" conaffinity="0" group="3" density="0" rgba="0 1 0 1" />
+                    <body name="left_ring_intermediate" pos="-0.0024229 -0.032041 -0.001">
+                        <inertial pos="0.0021753 -0.019567 -0.005" quat="0.528694 0.469556 -0.528694 0.469556" mass="0.0045682" diaginertia="7.8176e-07 7.72437e-07 8.47208e-08" />
+                        <!-- ps 无名指 中节 -->
+                        <joint name="left_ring_intermediate_joint" pos="0 0 0" axis="0 0 -1" range="0 1.7" />
+                        <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.1 0.1 0.1 1" mesh="Link20_L" />
+                        <geom type="mesh" rgba="0.1 0.1 0.1 1" mesh="Link20_L" />
+                        <geom name="collision_hand_left_ring_0" type="capsule" size="0.005" fromto="0.005 -0.0 -0.005 -0.00366554 -0.0433541 -0.00501047" contype="0" conaffinity="0" group="3" density="0" rgba="0 1 0 1" />
+                        <site name="left_ring_tip" pos="-0.00366554 -0.0433541 -0.00501047" />
+                        <site name="track_hand_left_ring_tip" pos="-0.00366554 -0.0433541 -0.00501047" />
+                        <site name="trace_hand_left_ring_tip" pos="-0.00366554 -0.0433541 -0.00501047" />
+                    </body>
                 </body>
-            </body>
-            <body name="left_pinky_proximal" pos="0.00028533 -0.13571 -0.025488"
-                quat="0.99863 0.0523361 0 0">
-                <inertial pos="0.0012971 -0.011934 -0.0059999"
-                    quat="0.489677 0.510114 -0.489692 0.510099"
-                    mass="0.0042405" diaginertia="6.9402e-07 6.62904e-07 2.10916e-07" />
-                <joint name="left_pinky_proximal_joint" pos="0 0 0" axis="0 0 -1" range="0 1.7" />
-                <geom type="mesh" contype="0" conaffinity="0" group="1" density="0"
-                    rgba="0.1 0.1 0.1 1"
-                    mesh="Link21_L" />
-                <geom type="mesh" rgba="0.1 0.1 0.1 1" mesh="Link21_L" />
-                <geom name="collision_hand_left_pinky_1" type="capsule"
-                    fromto="-0.000437 0.009413 -0.005 0.002139 -0.032175 -0.005"
-                    size="0.005" contype="0" conaffinity="0" group="3" density="0"
-                    rgba="0 1 0 1" />
-                <body name="left_pinky_intermediate" pos="-0.0024229 -0.032041 -0.001">
-                    <inertial pos="0.0024788 -0.016208 -0.0050001"
-                        quat="0.526797 0.471683 -0.526793 0.471687"
-                        mass="0.0036036" diaginertia="4.4881e-07 4.43809e-07 6.5736e-08" />
-                    <joint name="left_pinky_intermediate_joint" pos="0 0 0" axis="0 0 -1"
-                        range="0 1.7" />
-                    <geom type="mesh" contype="0" conaffinity="0" group="1" density="0"
-                        rgba="0.1 0.1 0.1 1"
-                        mesh="Link22_L" />
-                    <geom type="mesh" rgba="0.1 0.1 0.1 1" mesh="Link22_L" />
-                    <geom name="collision_hand_left_pinky_0" type="capsule" size="0.005"
-                        fromto="0.004 0.0 -0.005 -0.00260734 -0.0362776 -0.00501047"
-                        contype="0" conaffinity="0"
-                        group="3" density="0" rgba="0 1 0 1" />
-                    <site name="left_pinky_tip" pos="-0.00260734 -0.0362776 -0.00501047" />
-                    <site name="track_hand_left_pinky_tip"
-                        pos="-0.00260734 -0.0362776 -0.00501047" />
-                    <site name="trace_hand_left_pinky_tip"
-                        pos="-0.00260734 -0.0362776 -0.00501047" />
+
+                <!-- * 小指 -->
+                <body name="left_pinky_proximal" pos="0.00028533 -0.13571 -0.025488" quat="0.99863 0.0523361 0 0">
+                    <inertial pos="0.0012971 -0.011934 -0.0059999" quat="0.489677 0.510114 -0.489692 0.510099" mass="0.0042405" diaginertia="6.9402e-07 6.62904e-07 2.10916e-07" />
+                    <!-- ps 小指 近节 -->
+                    <joint name="left_pinky_proximal_joint" pos="0 0 0" axis="0 0 -1" range="0 1.7" />
+                    <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.1 0.1 0.1 1" mesh="Link21_L" />
+                    <geom type="mesh" rgba="0.1 0.1 0.1 1" mesh="Link21_L" />
+                    <geom name="collision_hand_left_pinky_1" type="capsule" fromto="-0.000437 0.009413 -0.005 0.002139 -0.032175 -0.005" size="0.005" contype="0" conaffinity="0" group="3" density="0" rgba="0 1 0 1" />
+                    <body name="left_pinky_intermediate" pos="-0.0024229 -0.032041 -0.001">
+                        <inertial pos="0.0024788 -0.016208 -0.0050001" quat="0.526797 0.471683 -0.526793 0.471687" mass="0.0036036" diaginertia="4.4881e-07 4.43809e-07 6.5736e-08" />
+                        <!-- ps 小指 中节 -->
+                        <joint name="left_pinky_intermediate_joint" pos="0 0 0" axis="0 0 -1" range="0 1.7" />
+                        <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.1 0.1 0.1 1" mesh="Link22_L" />
+                        <geom type="mesh" rgba="0.1 0.1 0.1 1" mesh="Link22_L" />
+                        <geom name="collision_hand_left_pinky_0" type="capsule" size="0.005" fromto="0.004 0.0 -0.005 -0.00260734 -0.0362776 -0.00501047" contype="0" conaffinity="0" group="3" density="0" rgba="0 1 0 1" />
+                        <site name="left_pinky_tip" pos="-0.00260734 -0.0362776 -0.00501047" />
+                        <site name="track_hand_left_pinky_tip" pos="-0.00260734 -0.0362776 -0.00501047" />
+                        <site name="trace_hand_left_pinky_tip" pos="-0.00260734 -0.0362776 -0.00501047" />
+                    </body>
                 </body>
-            </body>
             </body>
         </body>
     </worldbody>
 
+    <!-- NOTE actuator：执行器区，定义驱动各关节的电机 -->
     <actuator>
-        <!-- Global position and rotation joints -->
+        <!-- ps Global position and rotation joints -->
+        <!-- `position`：位置执行器（把关节驱动到目标位置） -->
+        <!-- `joint="left_pos_x"`：绑定到对应的 slide 关节 -->
+        <!-- `kp="1000"`：单独指定刚度 1000（覆盖默认的 800），使腕部跟踪更硬 -->
         <position name="left_pos_x_position" joint="left_pos_x" kp="1000" />
         <position name="left_pos_y_position" joint="left_pos_y" kp="1000" />
         <position name="left_pos_z_position" joint="left_pos_z" kp="1000" />
-        <!-- Thumb joints -->
+        <!-- ps Thumb joints -->
         <position name="left_thumb_proximal_yaw_position" joint="left_thumb_proximal_yaw_joint" />
         <position name="left_thumb_proximal_pitch_position" joint="left_thumb_proximal_pitch_joint" />
         <position name="left_thumb_intermediate_position" joint="left_thumb_intermediate_joint" />
         <position name="left_thumb_distal_position" joint="left_thumb_distal_joint" />
-        <!-- Index joints -->
+        <!-- ps Index joints -->
         <position name="left_index_proximal_position" joint="left_index_proximal_joint" />
         <position name="left_index_intermediate_position" joint="left_index_intermediate_joint" />
-        <!-- Middle joints -->
+        <!-- ps Middle joints -->
         <position name="left_middle_proximal_position" joint="left_middle_proximal_joint" />
         <position name="left_middle_intermediate_position" joint="left_middle_intermediate_joint" />
-        <!-- Ring joints -->
+        <!-- ps Ring joints -->
         <position name="left_ring_proximal_position" joint="left_ring_proximal_joint" />
         <position name="left_ring_intermediate_position" joint="left_ring_intermediate_joint" />
-        <!-- Pinky joints -->
+        <!-- ps Pinky joints -->
         <position name="left_pinky_proximal_position" joint="left_pinky_proximal_joint" />
         <position name="left_pinky_intermediate_position" joint="left_pinky_intermediate_joint" />
 

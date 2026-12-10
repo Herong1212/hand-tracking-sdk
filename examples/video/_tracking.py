@@ -25,10 +25,9 @@ class RelativeHeadCamera:
         position_transform: (
             Callable[[float, float, float], tuple[float, float, float]] | None
         ) = None,
-        rotation_matrix_transform: Callable[
-            [float, float, float, float], Matrix3x3
-        ]
-        | None = None,
+        rotation_matrix_transform: (
+            Callable[[float, float, float, float], Matrix3x3] | None
+        ) = None,
         track_position: bool = False,
         head_rot_correction: Any | None = None,
     ) -> None:
@@ -67,10 +66,13 @@ class RelativeHeadCamera:
             )
         elif self._basis is not None:
             head_rot = np.asarray(
-                basis_transform_rotation_matrix(h.qx, h.qy, h.qz, h.qw, self._basis), dtype=float
+                basis_transform_rotation_matrix(h.qx, h.qy, h.qz, h.qw, self._basis),
+                dtype=float,
             )
         else:
-            raise ValueError("RelativeHeadCamera requires basis or rotation_matrix_transform.")
+            raise ValueError(
+                "RelativeHeadCamera requires basis or rotation_matrix_transform."
+            )
         if self._head_rot_correction is not None:
             head_rot = head_rot @ self._head_rot_correction
 
@@ -78,13 +80,18 @@ class RelativeHeadCamera:
             self._ref_rot = head_rot.copy()
             if self._track_position:
                 if self._position_transform is not None:
-                    head_pos = np.asarray(self._position_transform(h.x, h.y, h.z), dtype=float)
+                    head_pos = np.asarray(
+                        self._position_transform(h.x, h.y, h.z), dtype=float
+                    )
                 elif self._basis is not None:
                     head_pos = np.asarray(
-                        basis_transform_position((h.x, h.y, h.z), self._basis), dtype=float
+                        basis_transform_position((h.x, h.y, h.z), self._basis),
+                        dtype=float,
                     )
                 else:
-                    raise ValueError("RelativeHeadCamera requires basis or position_transform.")
+                    raise ValueError(
+                        "RelativeHeadCamera requires basis or position_transform."
+                    )
                 self._ref_pos = head_pos.copy()
             return
 
@@ -97,13 +104,17 @@ class RelativeHeadCamera:
 
         if self._track_position:
             if self._position_transform is not None:
-                head_pos = np.asarray(self._position_transform(h.x, h.y, h.z), dtype=float)
+                head_pos = np.asarray(
+                    self._position_transform(h.x, h.y, h.z), dtype=float
+                )
             elif self._basis is not None:
                 head_pos = np.asarray(
                     basis_transform_position((h.x, h.y, h.z), self._basis), dtype=float
                 )
             else:
-                raise ValueError("RelativeHeadCamera requires basis or position_transform.")
+                raise ValueError(
+                    "RelativeHeadCamera requires basis or position_transform."
+                )
             model.cam_pos[self._cam_id] = self._default_pos + (head_pos - self._ref_pos)
 
 
@@ -123,10 +134,9 @@ class RelativeWristTracker:
         position_transform: (
             Callable[[float, float, float], tuple[float, float, float]] | None
         ) = None,
-        rotation_matrix_transform: Callable[
-            [float, float, float, float], Matrix3x3
-        ]
-        | None = None,
+        rotation_matrix_transform: (
+            Callable[[float, float, float, float], Matrix3x3] | None
+        ) = None,
     ) -> None:
         self._basis = basis
         self._position_transform = position_transform
@@ -149,17 +159,23 @@ class RelativeWristTracker:
         )
 
         if self._position_transform is not None:
-            cur_pos = np.asarray(self._position_transform(wrist.x, wrist.y, wrist.z), dtype=float)
+            cur_pos = np.asarray(
+                self._position_transform(wrist.x, wrist.y, wrist.z), dtype=float
+            )
         elif self._basis is not None:
             cur_pos = np.asarray(
-                basis_transform_position((wrist.x, wrist.y, wrist.z), self._basis), dtype=float
+                basis_transform_position((wrist.x, wrist.y, wrist.z), self._basis),
+                dtype=float,
             )
         else:
-            raise ValueError("RelativeWristTracker requires basis or position_transform.")
+            raise ValueError(
+                "RelativeWristTracker requires basis or position_transform."
+            )
 
         if self._rotation_matrix_transform is not None:
             cur_rot = np.asarray(
-                self._rotation_matrix_transform(wrist.qx, wrist.qy, wrist.qz, wrist.qw), dtype=float
+                self._rotation_matrix_transform(wrist.qx, wrist.qy, wrist.qz, wrist.qw),
+                dtype=float,
             )
         elif self._basis is not None:
             cur_rot = np.asarray(
@@ -169,7 +185,9 @@ class RelativeWristTracker:
                 dtype=float,
             )
         else:
-            raise ValueError("RelativeWristTracker requires basis or rotation_matrix_transform.")
+            raise ValueError(
+                "RelativeWristTracker requires basis or rotation_matrix_transform."
+            )
         if self._ref_pos is None:
             self._ref_pos = cur_pos.copy()
             self._ref_rot = cur_rot.copy()

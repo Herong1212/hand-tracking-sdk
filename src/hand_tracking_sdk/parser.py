@@ -18,6 +18,7 @@ from hand_tracking_sdk.models import (
 )
 
 
+# NOTE 解析函数，把一行 CSV 文本解析成 ParsedPacket
 def parse_line(line: str) -> ParsedPacket:
     """Parse one HTS CSV line into a typed packet object.
 

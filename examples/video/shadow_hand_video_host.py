@@ -37,6 +37,7 @@ _DEFAULT_MODEL = os.path.join(
 # Palm-down home rotation: fingers +Y, palm -Z, thumb ±X.
 _HOME_ROT = np.array([[0.0, 1.0, 0.0], [1.0, 0.0, 0.0], [0.0, 0.0, -1.0]])
 
+# 分别声明左右手的机器人关节名称、参考点 site 和执行器映射
 _SIDE_CONFIG: dict[str, dict[str, Any]] = {
     "left": {
         "frame_key": "Left",
@@ -167,6 +168,7 @@ _SIDE_CONFIG: dict[str, dict[str, Any]] = {
 }
 
 
+# 设置场景文件、视频参数、优化迭代次数、平滑参数等
 def _parse_args() -> argparse.Namespace:
     parser = build_base_parser(
         "Host video service (Shadow Hand bimanual retarget).",
@@ -176,10 +178,18 @@ def _parse_args() -> argparse.Namespace:
         default_preset="720p",
         default_mocap_port=5555,
     )
-    parser.add_argument("--retarget-iters", type=int, default=5, help="GN iterations per frame.")
-    parser.add_argument("--retarget-damping", type=float, default=1e-3, help="LM damping value.")
-    parser.add_argument("--retarget-step", type=float, default=0.5, help="GN step size.")
-    parser.add_argument("--retarget-tol", type=float, default=1e-4, help="Early-stop dq norm.")
+    parser.add_argument(
+        "--retarget-iters", type=int, default=5, help="GN iterations per frame."
+    )
+    parser.add_argument(
+        "--retarget-damping", type=float, default=1e-3, help="LM damping value."
+    )
+    parser.add_argument(
+        "--retarget-step", type=float, default=0.5, help="GN step size."
+    )
+    parser.add_argument(
+        "--retarget-tol", type=float, default=1e-4, help="Early-stop dq norm."
+    )
     parser.add_argument(
         "--retarget-posture-weight",
         type=float,
@@ -195,6 +205,7 @@ def _parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
+# 创建仿真步进前执行的回调。首次调用时初始化模型索引、跟踪器和优化器；之后每次根据最新追踪帧更新控制量
 def _build_pre_step(
     latest: dict[str, HandFrame | HeadFrame],
     *,
@@ -316,7 +327,9 @@ def _build_pre_step(
                 s["smoothed_pos"] = target_pos.copy()
                 s["smoothed_rot"] = target_rot.copy()
             else:
-                s["smoothed_pos"] = (1.0 - alpha) * s["smoothed_pos"] + alpha * target_pos
+                s["smoothed_pos"] = (1.0 - alpha) * s[
+                    "smoothed_pos"
+                ] + alpha * target_pos
                 rot_blend = (1.0 - alpha) * s["smoothed_rot"] + alpha * target_rot
                 u, _, vh = np.linalg.svd(rot_blend)
                 s["smoothed_rot"] = u @ vh
@@ -342,7 +355,9 @@ def _build_pre_step(
             data.ctrl[s["direct_act_ids"]] = q[s["direct_q_idx"]]
 
             # Write tendon-coupled actuators (ctrl = sum of coupled joints).
-            for act_id, q_indices in zip(s["tendon_act_ids"], s["tendon_q_idx_pairs"], strict=True):
+            for act_id, q_indices in zip(
+                s["tendon_act_ids"], s["tendon_q_idx_pairs"], strict=True
+            ):
                 data.ctrl[act_id] = sum(q[i] for i in q_indices)
 
     return pre_step
@@ -366,6 +381,7 @@ def _build_pre_step_from_args(
 
 async def _run() -> int:
     args = _parse_args()
+
     return await run_mujoco_host(args, _build_pre_step_from_args)
 
 

@@ -5,6 +5,7 @@ from __future__ import annotations
 from hand_tracking_sdk.frame import HandFrame
 from hand_tracking_sdk.models import HandLandmarks, WristPose
 
+# * 定义两个「基准变换矩阵」，这是后续所有转换的基石！
 # Type alias for a 3×3 matrix stored as a tuple-of-tuples.
 Matrix3x3 = tuple[
     tuple[float, float, float],
@@ -15,7 +16,7 @@ Matrix3x3 = tuple[
 # Canonical basis transforms from Unity left-handed coordinates.
 # Unity left-handed uses x=right, y=up, z=forward.
 #
-# RFU target basis uses x=right, y=forward, z=up.
+# case1 RFU target basis uses x=right, y=forward, z=up.
 # Mapping: (x, y, z) -> (x, z, y)
 BASIS_UNITY_LEFT_TO_RFU: Matrix3x3 = (
     (1.0, 0.0, 0.0),
@@ -23,7 +24,7 @@ BASIS_UNITY_LEFT_TO_RFU: Matrix3x3 = (
     (0.0, 1.0, 0.0),
 )
 #
-# FLU target basis uses x=forward, y=left, z=up.
+# cases2 FLU target basis uses x=forward, y=left, z=up.
 # Mapping: (x, y, z) -> (z, -x, y)
 BASIS_UNITY_LEFT_TO_FLU: Matrix3x3 = (
     (0.0, 0.0, 1.0),
@@ -32,7 +33,10 @@ BASIS_UNITY_LEFT_TO_FLU: Matrix3x3 = (
 )
 
 
-def unity_left_to_right_position(x: float, y: float, z: float) -> tuple[float, float, float]:
+# * 把 Unity 左手坐标系转换为右手坐标系
+def unity_left_to_right_position(
+    x: float, y: float, z: float
+) -> tuple[float, float, float]:
     """Convert a Unity left-handed position into a right-handed position.
 
     HTS documentation indicates flipping the Y axis for typical right-handed
@@ -50,7 +54,10 @@ def unity_left_to_right_position(x: float, y: float, z: float) -> tuple[float, f
     return (x, -y, z)
 
 
-def unity_right_to_flu_position(x: float, y: float, z: float) -> tuple[float, float, float]:
+# * 把 Unity 右手坐标系转换为 FLU 坐标系
+def unity_right_to_flu_position(
+    x: float, y: float, z: float
+) -> tuple[float, float, float]:
     """Convert Unity right-handed coordinates into FLU basis.
 
     Unity right-handed coordinates use ``x=right, y=up, z=forward`` while
@@ -67,10 +74,15 @@ def unity_right_to_flu_position(x: float, y: float, z: float) -> tuple[float, fl
     :returns:
         Position converted into FLU basis.
     """
+
+    # FLU 需要的方向是（前、左、上），RDF 中的是（x右/y下/z前），所以：RDF 的 z 就是"前"，所以直接用 `z`，而 x 需要取 -x，y 也需要取 -y
     return (z, -x, -y)
 
 
-def unity_left_to_flu_position(x: float, y: float, z: float) -> tuple[float, float, float]:
+# * 这一个函数其实就是上面的两个函数的组合，先把 Unity 左手坐标系转换为右手坐标系，再把右手坐标系转换为 FLU 坐标系
+def unity_left_to_flu_position(
+    x: float, y: float, z: float
+) -> tuple[float, float, float]:
     """Convert Unity left-handed coordinates directly into FLU basis.
 
     This composes :func:`unity_left_to_right_position` followed by
@@ -87,6 +99,7 @@ def unity_left_to_flu_position(x: float, y: float, z: float) -> tuple[float, flo
         Position converted into FLU basis.
     """
     right_x, right_y, right_z = unity_left_to_right_position(x, y, z)
+
     return unity_right_to_flu_position(right_x, right_y, right_z)
 
 
@@ -124,6 +137,7 @@ def unity_left_to_right_quaternion(
     return _matrix_to_quaternion(transformed)
 
 
+# NOTE
 def convert_wrist_pose_unity_left_to_right(pose: WristPose) -> WristPose:
     """Convert one wrist pose from Unity left-handed to right-handed.
 
@@ -137,6 +151,7 @@ def convert_wrist_pose_unity_left_to_right(pose: WristPose) -> WristPose:
     return WristPose(x=x, y=y, z=z, qx=qx, qy=qy, qz=qz, qw=qw)
 
 
+# NOTE
 def convert_landmarks_unity_left_to_right(landmarks: HandLandmarks) -> HandLandmarks:
     """Convert hand landmarks from Unity left-handed to right-handed.
 
@@ -145,10 +160,13 @@ def convert_landmarks_unity_left_to_right(landmarks: HandLandmarks) -> HandLandm
     :returns:
         Converted landmark set preserving original point order.
     """
-    converted = tuple(unity_left_to_right_position(x, y, z) for x, y, z in landmarks.points)
+    converted = tuple(
+        unity_left_to_right_position(x, y, z) for x, y, z in landmarks.points
+    )
     return HandLandmarks(points=converted)
 
 
+# NOTE
 def convert_hand_frame_unity_left_to_right(frame: HandFrame) -> HandFrame:
     """Convert a full assembled hand frame from Unity left-handed to right-handed.
 
@@ -174,13 +192,16 @@ def convert_hand_frame_unity_left_to_right(frame: HandFrame) -> HandFrame:
     )
 
 
+# ps 内部辅助函数，标准四元数 → 3×3 旋转矩阵公式
 def _quaternion_to_matrix(
     *,
     qx: float,
     qy: float,
     qz: float,
     qw: float,
-) -> tuple[tuple[float, float, float], tuple[float, float, float], tuple[float, float, float]]:
+) -> tuple[
+    tuple[float, float, float], tuple[float, float, float], tuple[float, float, float]
+]:
     """Convert quaternion components into a 3x3 rotation matrix.
 
     :param qx:
@@ -211,6 +232,7 @@ def _quaternion_to_matrix(
     )
 
 
+# ps 内部辅助函数：3×3 旋转矩阵 ——> 四元数（Shepperd 方法，按 trace 分四种情况）
 def _matrix_to_quaternion(
     matrix: tuple[
         tuple[float, float, float],
@@ -258,6 +280,7 @@ def _matrix_to_quaternion(
     return _normalize_quaternion(qx=qx, qy=qy, qz=qz, qw=qw)
 
 
+# ps 内部辅助函数：归一化四元数；零范数时回退到单位四元数 `(0,0,0,1)`
 def _normalize_quaternion(
     *,
     qx: float,
@@ -279,15 +302,29 @@ def _normalize_quaternion(
         Normalized quaternion tuple.
     """
     norm = (qx * qx + qy * qy + qz * qz + qw * qw) ** 0.5
+
     if norm == 0.0:
+        # 如果传入的四元数长度为 0（例如退化数据），不会产生除零错误，而是安全地返回恒等旋转 `(0, 0, 0, 1)`，对应「无旋转」
         return (0.0, 0.0, 0.0, 1.0)
+
     return (qx / norm, qy / norm, qz / norm, qw / norm)
 
 
+# ps 内部辅助函数：3×3 矩阵乘法
 def _matmul(
-    a: tuple[tuple[float, float, float], tuple[float, float, float], tuple[float, float, float]],
-    b: tuple[tuple[float, float, float], tuple[float, float, float], tuple[float, float, float]],
-) -> tuple[tuple[float, float, float], tuple[float, float, float], tuple[float, float, float]]:
+    a: tuple[
+        tuple[float, float, float],
+        tuple[float, float, float],
+        tuple[float, float, float],
+    ],
+    b: tuple[
+        tuple[float, float, float],
+        tuple[float, float, float],
+        tuple[float, float, float],
+    ],
+) -> tuple[
+    tuple[float, float, float], tuple[float, float, float], tuple[float, float, float]
+]:
     """Multiply two 3x3 matrices.
 
     :param a:
@@ -316,6 +353,7 @@ def _matmul(
     )
 
 
+# ps 内部辅助函数：3×3 矩阵转置
 def _transpose(m: Matrix3x3) -> Matrix3x3:
     """Transpose a 3×3 matrix.
 
@@ -417,7 +455,9 @@ def basis_transform_rotation_matrix(
     return _matmul(_matmul(basis, rot), _transpose(basis))
 
 
-def unity_left_to_rfu_position(x: float, y: float, z: float) -> tuple[float, float, float]:
+def unity_left_to_rfu_position(
+    x: float, y: float, z: float
+) -> tuple[float, float, float]:
     """Convert Unity left-handed coordinates into RFU basis."""
     return basis_transform_position((x, y, z), BASIS_UNITY_LEFT_TO_RFU)
 

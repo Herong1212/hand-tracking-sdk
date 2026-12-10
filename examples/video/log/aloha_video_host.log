@@ -1,0 +1,227 @@
+robot@robot-Bellator-N176:~/hand-tracking-sdk$ uv run examples/video/aloha_video_host.py --mocap-tcp-port 5555 --preset 1080p --verbose --perf
+[video-service] signaling server listening host=0.0.0.0 port=8765
+video service started host=0.0.0.0 port=8765 source=mujoco preset=1080p
+signaling endpoint (TCP/WebSocket): ws://<HOST_IP>:8765
+[video-service] client connected remote=('192.168.137.105', 56540)
+[video-service] recv type=hello session=3fbc5d19e5f54d9a80d407656bcd4068
+[video-service] sent hello_ack session=3fbc5d19e5f54d9a80d407656bcd4068
+[video-service] recv type=start_video session=3fbc5d19e5f54d9a80d407656bcd4068
+[video-service] video_state connecting session=3fbc5d19e5f54d9a80d407656bcd4068
+[video-service] recv type=ice_candidate session=3fbc5d19e5f54d9a80d407656bcd4068
+[video-service] error session=3fbc5d19e5f54d9a80d407656bcd4068 code=no_sender message=Received ICE candidate before sender initialization.
+[video-service] recv type=offer session=3fbc5d19e5f54d9a80d407656bcd4068
+[video-service] offer received session=3fbc5d19e5f54d9a80d407656bcd4068 sdp_len=2826
+[video-service] sender started source=mujoco preset=1080p
+[video-service] [sender] ICE gathering state: gathering
+[video-service] [sender] ICE gathering state: complete
+[video-service] [sender] transceiver kind=video direction=sendrecv currentDirection=sendrecv
+Task exception was never retrieved
+future: <Task finished name='Task-15' coro=<RTCPeerConnection.__connect() done, defined at /home/robot/hand-tracking-sdk/.venv/lib/python3.10/site-packages/aiortc/rtcpeerconnection.py:1057> exception=InvalidStateError('RTCIceTransport is closed')>
+Traceback (most recent call last):
+  File "/home/robot/hand-tracking-sdk/.venv/lib/python3.10/site-packages/aiortc/rtcpeerconnection.py", line 1065, in __connect
+    await iceTransport.start(self.__remoteIce[transceiver])
+  File "/home/robot/hand-tracking-sdk/.venv/lib/python3.10/site-packages/aiortc/rtcicetransport.py", line 324, in start
+    raise InvalidStateError("RTCIceTransport is closed")
+aiortc.exceptions.InvalidStateError: RTCIceTransport is closed
+[video-service] [sender] ICE connection state: closed
+[video-service] [sender] connection state: closed
+[video-service] sender stopped
+[video-service] client disconnected; sender stopped
+connection handler failed
+Traceback (most recent call last):
+  File "/home/robot/hand-tracking-sdk/.venv/lib/python3.10/site-packages/websockets/asyncio/server.py", line 376, in conn_handler
+    await self.handler(connection)
+  File "/home/robot/hand-tracking-sdk/src/hand_tracking_sdk/video/signaling.py", line 101, in _handle_client
+    await self._on_message(connection, message)
+  File "/home/robot/hand-tracking-sdk/src/hand_tracking_sdk/video/service.py", line 174, in _on_message
+    await self._handle_offer(connection, message)
+  File "/home/robot/hand-tracking-sdk/src/hand_tracking_sdk/video/service.py", line 264, in _handle_offer
+    await self._signaling.send(
+  File "/home/robot/hand-tracking-sdk/src/hand_tracking_sdk/video/signaling.py", line 78, in send
+    await connection.websocket.send(message.to_json())
+  File "/home/robot/hand-tracking-sdk/.venv/lib/python3.10/site-packages/websockets/asyncio/connection.py", line 478, in send
+    async with self.send_context():
+  File "/usr/lib/python3.10/contextlib.py", line 199, in __aenter__
+    return await anext(self.gen)
+  File "/home/robot/hand-tracking-sdk/.venv/lib/python3.10/site-packages/websockets/asyncio/connection.py", line 965, in send_context
+    raise self.protocol.close_exc from original_exc
+websockets.exceptions.ConnectionClosedError: no close frame received or sent
+[video-service] client connected remote=('192.168.137.105', 50732)
+[video-service] recv type=hello session=c21a9b4268ce400e959c7e385afc46ee
+[video-service] sent hello_ack session=c21a9b4268ce400e959c7e385afc46ee
+[video-service] recv type=start_video session=c21a9b4268ce400e959c7e385afc46ee
+[video-service] video_state connecting session=c21a9b4268ce400e959c7e385afc46ee
+[video-service] recv type=offer session=c21a9b4268ce400e959c7e385afc46ee
+[video-service] offer received session=c21a9b4268ce400e959c7e385afc46ee sdp_len=2826
+[video-service] sender started source=mujoco preset=1080p
+[video-service] [sender] ICE gathering state: gathering
+[video-service] [sender] ICE gathering state: complete
+[video-service] [sender] transceiver kind=video direction=sendrecv currentDirection=sendrecv
+[video-service] answer sent session=c21a9b4268ce400e959c7e385afc46ee sdp_len=2062
+[video-service] video_state playing session=c21a9b4268ce400e959c7e385afc46ee
+[video-service] recv type=ice_candidate session=c21a9b4268ce400e959c7e385afc46ee
+[video-service] remote ICE applied session=c21a9b4268ce400e959c7e385afc46ee
+[video-service] recv type=ice_candidate session=c21a9b4268ce400e959c7e385afc46ee
+[video-service] remote ICE applied session=c21a9b4268ce400e959c7e385afc46ee
+[video-service] [sender] ICE connection state: checking
+[video-service] [sender] connection state: connecting
+[video-service] [sender] ICE connection state: completed
+[video-service] [sender] connection state: connected
+[video-service] stats session=c21a9b4268ce400e959c7e385afc46ee fps=1.9 bitrate_kbps=98.6 drops=0 rtt_ms=None
+[video-service] stats session=c21a9b4268ce400e959c7e385afc46ee fps=6.5 bitrate_kbps=232.2 drops=0 rtt_ms=None
+[perf] avg over 60 frames: pre_step=8.0ms physics=0.5ms render=11.2ms total=19.6ms interval=122.0ms steps=14
+[video-service] stats session=c21a9b4268ce400e959c7e385afc46ee fps=10.1 bitrate_kbps=341.6 drops=0 rtt_ms=None
+[perf] avg over 60 frames: pre_step=1.3ms physics=0.5ms render=9.8ms total=11.6ms interval=27.2ms steps=14
+[video-service] stats session=c21a9b4268ce400e959c7e385afc46ee fps=13.0 bitrate_kbps=411.9 drops=0 rtt_ms=None
+[video-service] stats session=c21a9b4268ce400e959c7e385afc46ee fps=15.2 bitrate_kbps=469.7 drops=0 rtt_ms=None
+[perf] avg over 60 frames: pre_step=1.3ms physics=0.5ms render=9.7ms total=11.6ms interval=27.8ms steps=14
+[video-service] stats session=c21a9b4268ce400e959c7e385afc46ee fps=17.0 bitrate_kbps=526.5 drops=0 rtt_ms=None
+[video-service] stats session=c21a9b4268ce400e959c7e385afc46ee fps=18.4 bitrate_kbps=570.8 drops=0 rtt_ms=None
+[perf] avg over 60 frames: pre_step=1.4ms physics=0.7ms render=10.1ms total=12.1ms interval=29.0ms steps=14
+[video-service] stats session=c21a9b4268ce400e959c7e385afc46ee fps=19.6 bitrate_kbps=606.2 drops=0 rtt_ms=None
+[video-service] stats session=c21a9b4268ce400e959c7e385afc46ee fps=20.7 bitrate_kbps=654.2 drops=0 rtt_ms=None
+[perf] avg over 60 frames: pre_step=1.3ms physics=0.6ms render=10.3ms total=12.2ms interval=29.0ms steps=14
+[video-service] stats session=c21a9b4268ce400e959c7e385afc46ee fps=21.6 bitrate_kbps=681.0 drops=0 rtt_ms=None
+[perf] avg over 60 frames: pre_step=1.3ms physics=0.5ms render=10.3ms total=12.1ms interval=28.7ms steps=14
+[video-service] stats session=c21a9b4268ce400e959c7e385afc46ee fps=22.4 bitrate_kbps=704.9 drops=0 rtt_ms=None
+[video-service] stats session=c21a9b4268ce400e959c7e385afc46ee fps=23.1 bitrate_kbps=729.2 drops=0 rtt_ms=None
+[perf] avg over 60 frames: pre_step=1.3ms physics=0.5ms render=9.9ms total=11.8ms interval=28.3ms steps=14
+[video-service] stats session=c21a9b4268ce400e959c7e385afc46ee fps=23.9 bitrate_kbps=749.4 drops=0 rtt_ms=None
+[video-service] stats session=c21a9b4268ce400e959c7e385afc46ee fps=24.5 bitrate_kbps=767.0 drops=0 rtt_ms=None
+[perf] avg over 60 frames: pre_step=1.3ms physics=0.5ms render=9.8ms total=11.6ms interval=27.8ms steps=14
+[video-service] stats session=c21a9b4268ce400e959c7e385afc46ee fps=25.0 bitrate_kbps=783.7 drops=0 rtt_ms=None
+[perf] avg over 60 frames: pre_step=1.3ms physics=0.5ms render=9.7ms total=11.6ms interval=27.3ms steps=14
+[video-service] stats session=c21a9b4268ce400e959c7e385afc46ee fps=25.6 bitrate_kbps=796.0 drops=0 rtt_ms=None
+[video-service] stats session=c21a9b4268ce400e959c7e385afc46ee fps=26.0 bitrate_kbps=810.3 drops=0 rtt_ms=None
+[perf] avg over 60 frames: pre_step=1.3ms physics=0.6ms render=9.9ms total=11.8ms interval=27.9ms steps=14
+[video-service] stats session=c21a9b4268ce400e959c7e385afc46ee fps=26.5 bitrate_kbps=827.5 drops=0 rtt_ms=None
+[video-service] stats session=c21a9b4268ce400e959c7e385afc46ee fps=26.8 bitrate_kbps=839.0 drops=0 rtt_ms=None
+[perf] avg over 60 frames: pre_step=1.4ms physics=0.5ms render=9.9ms total=11.8ms interval=27.9ms steps=14
+[video-service] stats session=c21a9b4268ce400e959c7e385afc46ee fps=27.2 bitrate_kbps=851.7 drops=0 rtt_ms=None
+[perf] avg over 60 frames: pre_step=1.3ms physics=0.5ms render=9.9ms total=11.6ms interval=28.3ms steps=14
+[video-service] stats session=c21a9b4268ce400e959c7e385afc46ee fps=27.5 bitrate_kbps=856.9 drops=0 rtt_ms=None
+[video-service] stats session=c21a9b4268ce400e959c7e385afc46ee fps=27.8 bitrate_kbps=870.5 drops=0 rtt_ms=None
+[perf] avg over 60 frames: pre_step=1.2ms physics=0.5ms render=9.7ms total=11.5ms interval=27.5ms steps=14
+[video-service] stats session=c21a9b4268ce400e959c7e385afc46ee fps=28.1 bitrate_kbps=879.8 drops=0 rtt_ms=None
+[video-service] stats session=c21a9b4268ce400e959c7e385afc46ee fps=28.4 bitrate_kbps=884.9 drops=0 rtt_ms=None
+[perf] avg over 60 frames: pre_step=1.3ms physics=0.5ms render=9.6ms total=11.3ms interval=27.6ms steps=14
+[video-service] stats session=c21a9b4268ce400e959c7e385afc46ee fps=28.7 bitrate_kbps=889.2 drops=0 rtt_ms=None
+[perf] avg over 60 frames: pre_step=1.3ms physics=0.5ms render=9.5ms total=11.2ms interval=26.9ms steps=13
+[video-service] stats session=c21a9b4268ce400e959c7e385afc46ee fps=28.9 bitrate_kbps=897.5 drops=0 rtt_ms=None
+[video-service] stats session=c21a9b4268ce400e959c7e385afc46ee fps=29.2 bitrate_kbps=902.0 drops=0 rtt_ms=None
+[perf] avg over 60 frames: pre_step=1.3ms physics=0.5ms render=9.7ms total=11.5ms interval=27.5ms steps=14
+[video-service] stats session=c21a9b4268ce400e959c7e385afc46ee fps=29.4 bitrate_kbps=909.4 drops=0 rtt_ms=None
+[video-service] stats session=c21a9b4268ce400e959c7e385afc46ee fps=29.6 bitrate_kbps=914.1 drops=0 rtt_ms=None
+[perf] avg over 60 frames: pre_step=1.3ms physics=0.5ms render=9.7ms total=11.5ms interval=27.3ms steps=14
+[video-service] stats session=c21a9b4268ce400e959c7e385afc46ee fps=29.8 bitrate_kbps=918.1 drops=0 rtt_ms=None
+[perf] avg over 60 frames: pre_step=1.3ms physics=0.5ms render=9.8ms total=11.6ms interval=27.7ms steps=14
+[video-service] stats session=c21a9b4268ce400e959c7e385afc46ee fps=30.0 bitrate_kbps=918.6 drops=0 rtt_ms=None
+[video-service] stats session=c21a9b4268ce400e959c7e385afc46ee fps=30.1 bitrate_kbps=919.1 drops=0 rtt_ms=None
+[perf] avg over 60 frames: pre_step=1.3ms physics=0.5ms render=9.6ms total=11.3ms interval=27.2ms steps=14
+[video-service] stats session=c21a9b4268ce400e959c7e385afc46ee fps=30.3 bitrate_kbps=920.2 drops=0 rtt_ms=None
+[perf] avg over 60 frames: pre_step=1.3ms physics=0.4ms render=9.5ms total=11.2ms interval=27.0ms steps=13
+[video-service] stats session=c21a9b4268ce400e959c7e385afc46ee fps=30.5 bitrate_kbps=924.6 drops=0 rtt_ms=None
+[video-service] stats session=c21a9b4268ce400e959c7e385afc46ee fps=30.7 bitrate_kbps=929.5 drops=0 rtt_ms=None
+[perf] avg over 60 frames: pre_step=1.3ms physics=0.5ms render=9.8ms total=11.6ms interval=27.4ms steps=14
+[video-service] stats session=c21a9b4268ce400e959c7e385afc46ee fps=30.8 bitrate_kbps=932.3 drops=0 rtt_ms=None
+[video-service] stats session=c21a9b4268ce400e959c7e385afc46ee fps=31.0 bitrate_kbps=935.0 drops=0 rtt_ms=None
+[perf] avg over 60 frames: pre_step=1.2ms physics=0.5ms render=9.5ms total=11.3ms interval=26.7ms steps=13
+[video-service] stats session=c21a9b4268ce400e959c7e385afc46ee fps=31.1 bitrate_kbps=937.7 drops=0 rtt_ms=None
+[perf] avg over 60 frames: pre_step=1.3ms physics=0.5ms render=9.6ms total=11.4ms interval=27.3ms steps=14
+[video-service] stats session=c21a9b4268ce400e959c7e385afc46ee fps=31.2 bitrate_kbps=944.9 drops=0 rtt_ms=None
+[video-service] stats session=c21a9b4268ce400e959c7e385afc46ee fps=31.3 bitrate_kbps=952.5 drops=0 rtt_ms=None
+[perf] avg over 60 frames: pre_step=1.3ms physics=0.5ms render=9.7ms total=11.4ms interval=27.5ms steps=14
+[video-service] stats session=c21a9b4268ce400e959c7e385afc46ee fps=31.4 bitrate_kbps=957.4 drops=0 rtt_ms=None
+[video-service] stats session=c21a9b4268ce400e959c7e385afc46ee fps=31.5 bitrate_kbps=959.9 drops=0 rtt_ms=None
+[perf] avg over 60 frames: pre_step=1.3ms physics=0.5ms render=9.7ms total=11.4ms interval=27.4ms steps=14
+[video-service] stats session=c21a9b4268ce400e959c7e385afc46ee fps=31.7 bitrate_kbps=959.9 drops=0 rtt_ms=None
+[perf] avg over 60 frames: pre_step=1.3ms physics=0.5ms render=9.7ms total=11.5ms interval=27.3ms steps=14
+[video-service] stats session=c21a9b4268ce400e959c7e385afc46ee fps=31.8 bitrate_kbps=962.1 drops=0 rtt_ms=None
+[video-service] stats session=c21a9b4268ce400e959c7e385afc46ee fps=31.8 bitrate_kbps=964.3 drops=0 rtt_ms=None
+[perf] avg over 60 frames: pre_step=1.3ms physics=0.5ms render=9.7ms total=11.5ms interval=27.3ms steps=14
+[video-service] stats session=c21a9b4268ce400e959c7e385afc46ee fps=31.9 bitrate_kbps=965.4 drops=0 rtt_ms=None
+[video-service] stats session=c21a9b4268ce400e959c7e385afc46ee fps=32.0 bitrate_kbps=972.0 drops=0 rtt_ms=None
+[perf] avg over 60 frames: pre_step=1.3ms physics=0.5ms render=9.8ms total=11.7ms interval=27.6ms steps=14
+[video-service] stats session=c21a9b4268ce400e959c7e385afc46ee fps=32.1 bitrate_kbps=977.6 drops=0 rtt_ms=None
+[perf] avg over 60 frames: pre_step=1.2ms physics=0.5ms render=9.7ms total=11.4ms interval=27.3ms steps=14
+[video-service] stats session=c21a9b4268ce400e959c7e385afc46ee fps=32.2 bitrate_kbps=985.2 drops=0 rtt_ms=None
+[video-service] stats session=c21a9b4268ce400e959c7e385afc46ee fps=32.3 bitrate_kbps=990.0 drops=0 rtt_ms=None
+[perf] avg over 60 frames: pre_step=1.3ms physics=0.5ms render=9.6ms total=11.4ms interval=27.0ms steps=14
+[video-service] stats session=c21a9b4268ce400e959c7e385afc46ee fps=32.4 bitrate_kbps=996.6 drops=0 rtt_ms=None
+[perf] avg over 60 frames: pre_step=1.3ms physics=0.5ms render=9.6ms total=11.3ms interval=26.8ms steps=13
+[video-service] stats session=c21a9b4268ce400e959c7e385afc46ee fps=32.5 bitrate_kbps=999.3 drops=0 rtt_ms=None
+[video-service] stats session=c21a9b4268ce400e959c7e385afc46ee fps=32.5 bitrate_kbps=1004.3 drops=0 rtt_ms=None
+[perf] avg over 60 frames: pre_step=1.3ms physics=0.5ms render=9.7ms total=11.5ms interval=27.6ms steps=14
+[video-service] stats session=c21a9b4268ce400e959c7e385afc46ee fps=32.6 bitrate_kbps=1008.8 drops=0 rtt_ms=None
+[video-service] stats session=c21a9b4268ce400e959c7e385afc46ee fps=32.6 bitrate_kbps=1010.9 drops=0 rtt_ms=None
+[perf] avg over 60 frames: pre_step=1.3ms physics=0.5ms render=9.7ms total=11.5ms interval=27.5ms steps=14
+[video-service] stats session=c21a9b4268ce400e959c7e385afc46ee fps=32.7 bitrate_kbps=1013.2 drops=0 rtt_ms=None
+[perf] avg over 60 frames: pre_step=1.2ms physics=0.5ms render=9.5ms total=11.2ms interval=27.2ms steps=14
+[video-service] stats session=c21a9b4268ce400e959c7e385afc46ee fps=32.8 bitrate_kbps=1014.9 drops=0 rtt_ms=None
+[video-service] stats session=c21a9b4268ce400e959c7e385afc46ee fps=32.8 bitrate_kbps=1017.0 drops=0 rtt_ms=None
+[perf] avg over 60 frames: pre_step=1.3ms physics=0.5ms render=9.9ms total=11.7ms interval=27.7ms steps=14
+[video-service] stats session=c21a9b4268ce400e959c7e385afc46ee fps=32.9 bitrate_kbps=1019.2 drops=0 rtt_ms=None
+[video-service] stats session=c21a9b4268ce400e959c7e385afc46ee fps=32.9 bitrate_kbps=1020.5 drops=0 rtt_ms=None
+[perf] avg over 60 frames: pre_step=1.3ms physics=0.5ms render=9.8ms total=11.5ms interval=27.6ms steps=14
+[video-service] stats session=c21a9b4268ce400e959c7e385afc46ee fps=33.0 bitrate_kbps=1022.0 drops=0 rtt_ms=None
+[perf] avg over 60 frames: pre_step=1.3ms physics=0.6ms render=9.6ms total=11.5ms interval=27.5ms steps=14
+[video-service] stats session=c21a9b4268ce400e959c7e385afc46ee fps=33.0 bitrate_kbps=1024.6 drops=0 rtt_ms=None
+[video-service] stats session=c21a9b4268ce400e959c7e385afc46ee fps=33.1 bitrate_kbps=1027.1 drops=0 rtt_ms=None
+[perf] avg over 60 frames: pre_step=1.3ms physics=0.5ms render=9.7ms total=11.5ms interval=27.8ms steps=14
+[video-service] stats session=c21a9b4268ce400e959c7e385afc46ee fps=33.1 bitrate_kbps=1027.8 drops=0 rtt_ms=None
+[video-service] stats session=c21a9b4268ce400e959c7e385afc46ee fps=33.2 bitrate_kbps=1026.8 drops=0 rtt_ms=None
+[perf] avg over 60 frames: pre_step=1.2ms physics=0.5ms render=9.8ms total=11.6ms interval=27.7ms steps=14
+[video-service] stats session=c21a9b4268ce400e959c7e385afc46ee fps=33.2 bitrate_kbps=1026.9 drops=0 rtt_ms=None
+[perf] avg over 60 frames: pre_step=1.3ms physics=0.5ms render=9.6ms total=11.4ms interval=27.2ms steps=14
+[video-service] stats session=c21a9b4268ce400e959c7e385afc46ee fps=33.3 bitrate_kbps=1028.1 drops=0 rtt_ms=None
+[video-service] stats session=c21a9b4268ce400e959c7e385afc46ee fps=33.3 bitrate_kbps=1028.6 drops=0 rtt_ms=None
+[perf] avg over 60 frames: pre_step=2.0ms physics=0.5ms render=9.9ms total=12.3ms interval=28.0ms steps=14
+[video-service] stats session=c21a9b4268ce400e959c7e385afc46ee fps=33.3 bitrate_kbps=1031.1 drops=0 rtt_ms=None
+[video-service] stats session=c21a9b4268ce400e959c7e385afc46ee fps=33.4 bitrate_kbps=1032.8 drops=0 rtt_ms=None
+[perf] avg over 60 frames: pre_step=1.3ms physics=0.5ms render=9.9ms total=11.7ms interval=27.9ms steps=14
+[video-service] stats session=c21a9b4268ce400e959c7e385afc46ee fps=33.4 bitrate_kbps=1034.6 drops=0 rtt_ms=None
+[perf] avg over 60 frames: pre_step=1.3ms physics=0.5ms render=10.3ms total=12.2ms interval=29.3ms steps=15
+[video-service] stats session=c21a9b4268ce400e959c7e385afc46ee fps=33.4 bitrate_kbps=1036.6 drops=0 rtt_ms=None
+[video-service] stats session=c21a9b4268ce400e959c7e385afc46ee fps=33.4 bitrate_kbps=1036.9 drops=0 rtt_ms=None
+[perf] avg over 60 frames: pre_step=1.3ms physics=0.5ms render=10.1ms total=11.9ms interval=28.8ms steps=14
+[video-service] stats session=c21a9b4268ce400e959c7e385afc46ee fps=33.4 bitrate_kbps=1033.9 drops=0 rtt_ms=None
+[video-service] stats session=c21a9b4268ce400e959c7e385afc46ee fps=33.5 bitrate_kbps=1030.3 drops=0 rtt_ms=None
+[perf] avg over 60 frames: pre_step=1.2ms physics=0.4ms render=9.8ms total=11.5ms interval=27.9ms steps=14
+[video-service] stats session=c21a9b4268ce400e959c7e385afc46ee fps=33.5 bitrate_kbps=1026.3 drops=0 rtt_ms=None
+[video-service] [sender] ICE connection state: closed
+[video-service] [sender] connection state: closed
+[video-service] sender stopped
+[video-service] client disconnected; sender stopped
+connection handler failed
+Traceback (most recent call last):
+  File "/usr/lib/python3.10/asyncio/selector_events.py", line 862, in _read_ready__data_received
+    data = self._sock.recv(self.max_size)
+ConnectionResetError: [Errno 104] Connection reset by peer
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/home/robot/hand-tracking-sdk/.venv/lib/python3.10/site-packages/websockets/asyncio/server.py", line 376, in conn_handler
+    await self.handler(connection)
+  File "/home/robot/hand-tracking-sdk/src/hand_tracking_sdk/video/signaling.py", line 96, in _handle_client
+    async for raw in websocket:
+  File "/home/robot/hand-tracking-sdk/.venv/lib/python3.10/site-packages/websockets/asyncio/connection.py", line 244, in __aiter__
+    yield await self.recv()
+  File "/home/robot/hand-tracking-sdk/.venv/lib/python3.10/site-packages/websockets/asyncio/connection.py", line 324, in recv
+    raise self.protocol.close_exc from self.recv_exc
+websockets.exceptions.ConnectionClosedError: no close frame received or sent
+^C[video-service] video service stopped
+Traceback (most recent call last):
+  File "/home/robot/hand-tracking-sdk/examples/video/aloha_video_host.py", line 290, in <module>
+    asyncio.run(run_mujoco_host(_parse_args(), _build_pre_step_from_args))
+  File "/usr/lib/python3.10/asyncio/runners.py", line 44, in run
+    return loop.run_until_complete(main)
+  File "/usr/lib/python3.10/asyncio/base_events.py", line 636, in run_until_complete
+    self.run_forever()
+  File "/usr/lib/python3.10/asyncio/base_events.py", line 603, in run_forever
+    self._run_once()
+  File "/usr/lib/python3.10/asyncio/base_events.py", line 1871, in _run_once
+    event_list = self._selector.select(timeout)
+  File "/usr/lib/python3.10/selectors.py", line 469, in select
+    fd_event_list = self._selector.poll(timeout, max_ev)
+KeyboardInterrupt
